@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Dashboard page showing overview of tasks and expenses -->
+
+<div class="page-header">
+    <h1>Dashboard</h1>
+    <p class="subtitle">Your life at a glance</p>
+</div>
+
+<!-- Quick action buttons for common tasks -->
+<div class="quick-actions">
+    <a href="{{ url_for('add_task') }}" class="btn btn-primary">➕ Add Task</a>
+    <a href="{{ url_for('add_knowledge') }}" class="btn btn-secondary">📝 Add Knowledge</a>
+    <a href="{{ url_for('add_expense') }}" class="btn btn-secondary">💰 Add Expense</a>
+    <a href="{{ url_for('add_annual_task') }}" class="btn btn-secondary">📅 Add Annual Task</a>
+</div>
+
+<!-- Once-a-Year Tasks Section -->
+{% if annual_tasks.unscheduled or annual_tasks.scheduled or annual_tasks.past_due %}
+<div class="card">
+    <div class="card-header">
+        <h2>📅 Once-a-Year Tasks</h2>
+    </div>
+    <div class="card-body">
+        <!-- Unscheduled Tasks (Need Scheduling) -->
+        {% if annual_tasks.unscheduled %}
+        <div class="annual-section">
+            <h3 class="annual-section-title">⚠️ Needs Scheduling ({{ annual_tasks.unscheduled|length }})</h3>
+            <ul class="task-list">
+                {% for task in annual_tasks.unscheduled %}
+                <li class="task-item annual-unscheduled">
+                    <div class="task-info">
+                        <strong>{{ task.title }}</strong>
+                        {% for unit in task.units %}
+                            <span class="badge badge-tag">🏢 {{ unit.name }}</span>
+                        {% endfor %}
+                        {% for member in task.family_members %}
+                            <span class="badge badge-tag">👤 {{ member.name }}</span>
+                        {% endfor %}
+                        {% if task.category_name %}
+                            <span class="badge badge-category">{{ task.category_name }}</span>
+                        {% endif %}
+                        <div class="task-meta">
+                            Not scheduled yet
+                            {% if task.last_completed_date %}
+                                <br>📅 Last done: <strong>{{ task.last_completed_date }}</strong>
+                            {% endif %}
+                            {% if task.eligible_after %}
+                                <br>✅ Eligible after: <strong>{{ task.eligible_after }}</strong> (365 days from last)
+                            {% endif %}
+                        </div>
+                        {% if task.description %}
+                            <div class="task-description">{{ task.description }}</div>
+                        {% endif %}
+                        {% if task.last_notes %}
+                            <div class="task-reminder">💡 {{ task.last_notes }}</div>
+                        {% endif %}
+                        {% if task.linked_knowledge %}
+                            <div class="linked-knowledge">
+                                <strong>📚 Reference:</strong>
+                                {% for item in task.linked_knowledge %}
+                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <a href="{{ url_for('schedule_task', task_id=task.id) }}" class="btn btn-sm btn-primary">📅 Schedule</a>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Past Due (Scheduled but Passed) -->
+        {% if annual_tasks.past_due %}
+        <div class="annual-section">
+            <h3 class="annual-section-title">🔴 Past Appointment ({{ annual_tasks.past_due|length }})</h3>
+            <ul class="task-list">
+                {% for task in annual_tasks.past_due %}
+                <li class="task-item annual-past-due">
+                    <div class="task-info">
+                        <strong>{{ task.title }}</strong>
+                        {% if task.category_name %}
+                            <span class="badge badge-category">{{ task.category_name }}</span>
+                        {% endif %}
+                        <div class="task-meta">
+                            Was scheduled for: {{ task.scheduled_date }}
+                            {% if task.scheduled_time %}
+                                at {{ task.scheduled_time }}
+                            {% endif %}
+                        </div>
+                        {% if task.linked_knowledge %}
+                            <div class="linked-knowledge">
+                                <strong>📚 Reference:</strong>
+                                {% for item in task.linked_knowledge %}
+                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <form action="{{ url_for('complete_annual_task', task_id=task.id) }}" method="POST" style="display: inline;">
+                            <button type="submit" class="btn btn-sm btn-success">✓ Mark Done</button>
+                        </form>
+                        <a href="{{ url_for('schedule_task', task_id=task.id) }}" class="btn btn-sm btn-secondary">Reschedule</a>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+
+        <!-- Scheduled Tasks (Upcoming) -->
+        {% if annual_tasks.scheduled %}
+        <div class="annual-section">
+            <h3 class="annual-section-title">✅ Scheduled ({{ annual_tasks.scheduled|length }})</h3>
+            <ul class="task-list">
+                {% for task in annual_tasks.scheduled %}
+                <li class="task-item annual-scheduled">
+                    <div class="task-info">
+                        <strong>{{ task.title }}</strong>
+                        {% if task.category_name %}
+                            <span class="badge badge-category">{{ task.category_name }}</span>
+                        {% endif %}
+                        <div class="task-meta">
+                            📅 Scheduled for: {{ task.scheduled_date }}
+                            {% if task.scheduled_time %}
+                                at {{ task.scheduled_time }}
+                            {% endif %}
+                        </div>
+                        {% if task.linked_knowledge %}
+                            <div class="linked-knowledge">
+                                <strong>📚 Reference:</strong>
+                                {% for item in task.linked_knowledge %}
+                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <form action="{{ url_for('complete_annual_task', task_id=task.id) }}" method="POST" style="display: inline;">
+                            <button type="submit" class="btn btn-sm btn-success">✓ Mark Done</button>
+                        </form>
+                        <a href="{{ url_for('schedule_task', task_id=task.id) }}" class="btn btn-sm btn-secondary">Reschedule</a>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<!-- Overdue Tasks Section -->
+{% if overdue_tasks %}
+<div class="card card-danger">
+    <div class="card-header">
+        <h2>⚠️ Overdue Tasks ({{ overdue_tasks|length }})</h2>
+    </div>
+    <div class="card-body">
+        <ul class="task-list">
+            {% for task in overdue_tasks %}
+            <li class="task-item task-overdue">
+                <div class="task-info">
+                    <strong>{{ task.title }}</strong>
+                    {% if task.category_name %}
+                        <span class="badge badge-category">{{ task.category_name }}</span>
+                    {% endif %}
+                    <span class="badge badge-priority-{{ task.priority }}">{{ task.priority }}</span>
+                    <div class="task-meta">
+                        Due: {{ task.next_due_date }} (overdue!)
+                    </div>
+                    {% if task.linked_knowledge %}
+                        <div class="linked-knowledge">
+                            <strong>📚 Reference:</strong>
+                            {% for item in task.linked_knowledge %}
+                                <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="task-actions">
+                    <!-- Form to mark task as complete -->
+                    <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" style="display: inline;">
+                        <button type="submit" class="btn btn-sm btn-success">✓ Complete</button>
+                    </form>
+                    <a href="{{ url_for('task_detail', task_id=task.id) }}" class="btn btn-sm btn-secondary">View</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endif %}
+
+<!-- Upcoming Tasks Section -->
+<div class="card">
+    <div class="card-header">
+        <h2>📅 Upcoming Tasks (Next 30 Days)</h2>
+    </div>
+    <div class="card-body">
+        {% if upcoming_tasks %}
+        <ul class="task-list">
+            {% for task in upcoming_tasks[:5] %}
+            <!-- Show only first 5 tasks on dashboard -->
+            <li class="task-item">
+                <div class="task-info">
+                    <strong>{{ task.title }}</strong>
+                    {% if task.category_name %}
+                        <span class="badge badge-category">{{ task.category_name }}</span>
+                    {% endif %}
+                    <span class="badge badge-priority-{{ task.priority }}">{{ task.priority }}</span>
+                    <div class="task-meta">
+                        Due: {{ task.next_due_date }}
+                        {% if task.recurrence_rule != 'one-time' %}
+                            | Repeats: {{ task.recurrence_rule }}
+                        {% endif %}
+                    </div>
+                    {% if task.linked_knowledge %}
+                        <div class="linked-knowledge">
+                            <strong>📚 Reference:</strong>
+                            {% for item in task.linked_knowledge %}
+                                <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                </div>
+                <div class="task-actions">
+                    <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" style="display: inline;">
+                        <button type="submit" class="btn btn-sm btn-success">✓</button>
+                    </form>
+                    <a href="{{ url_for('task_detail', task_id=task.id) }}" class="btn btn-sm btn-secondary">View</a>
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        {% if upcoming_tasks|length > 5 %}
+            <p class="text-center">
+                <a href="{{ url_for('tasks') }}" class="link">View all {{ upcoming_tasks|length }} upcoming tasks →</a>
+            </p>
+        {% endif %}
+        {% else %}
+        <p class="empty-state">No upcoming tasks! You're all caught up. 🎉</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Recent Expenses Section -->
+<div class="card">
+    <div class="card-header">
+        <h2>💳 Recent Expenses</h2>
+    </div>
+    <div class="card-body">
+        {% if recent_expenses %}
+        <ul class="expense-list">
+            {% for expense in recent_expenses[:5] %}
+            <!-- Show only first 5 expenses on dashboard -->
+            <li class="expense-item">
+                <div class="expense-info">
+                    <strong>{{ expense.title }}</strong>
+                    <span class="badge badge-category">{{ expense.category }}</span>
+                    <div class="expense-meta">
+                        Due: {{ expense.due_date }}
+                        {% if expense.paid_date %}
+                            | <span class="text-success">Paid: {{ expense.paid_date }}</span>
+                        {% else %}
+                            | <span class="text-warning">Unpaid</span>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="expense-amount">
+                    ${{ "%.2f"|format(expense.amount) }}
+                </div>
+            </li>
+            {% endfor %}
+        </ul>
+        <p class="text-center">
+            <a href="{{ url_for('expenses') }}" class="link">View all expenses →</a>
+        </p>
+        {% else %}
+        <p class="empty-state">No recent expenses recorded.</p>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Knowledge Base Quick Access -->
+<div class="card">
+    <div class="card-header">
+        <h2>📚 Knowledge Base</h2>
+    </div>
+    <div class="card-body">
+        <!-- Quick search form -->
+        <form action="{{ url_for('knowledge') }}" method="GET" class="search-form">
+            <input type="text" name="q" placeholder="Search knowledge base..." class="form-input">
+            <button type="submit" class="btn btn-primary">🔍 Search</button>
+        </form>
+        <p class="text-center" style="margin-top: 1rem;">
+            <a href="{{ url_for('knowledge') }}" class="link">Browse all knowledge items →</a>
+        </p>
+    </div>
+</div>
+
+{% endblock %}

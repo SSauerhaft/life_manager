@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+
+{% block title %}Schedule {{ task.title }} - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Form for scheduling a once-a-year task -->
+
+<div class="page-header">
+    <h1>Schedule: {{ task.title }}</h1>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">← Back to Dashboard</a>
+</div>
+
+<!-- Eligibility Info Card -->
+{% if task.last_completed_date or eligible_after or last_notes %}
+<div class="card card-info">
+    <div class="card-header">
+        <h3>📋 Reference Information</h3>
+    </div>
+    <div class="card-body">
+        {% if task.last_completed_date %}
+            <p><strong>📅 Last Completed:</strong> {{ task.last_completed_date }}</p>
+        {% endif %}
+        {% if eligible_after %}
+            <p><strong>✅ Eligible After:</strong> {{ eligible_after }}</p>
+            <p class="text-muted" style="margin-top: 0.5rem;">
+                <small>⚠️ For insurance coverage, schedule on or after this date (365 days from last appointment)</small>
+            </p>
+        {% endif %}
+        {% if last_notes %}
+            <div class="task-reminder" style="margin-top: 1rem;">
+                💡 {{ last_notes }}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endif %}
+
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('schedule_task', task_id=task.id) }}" method="POST" class="form">
+            <!-- Task Info -->
+            <div class="form-group">
+                <label class="form-label">Task</label>
+                <p><strong>{{ task.title }}</strong></p>
+                {% if task.unit_name %}
+                    <span class="badge badge-tag">🏢 {{ task.unit_name }}</span>
+                {% endif %}
+                {% if task.family_member_name %}
+                    <span class="badge badge-tag">👤 {{ task.family_member_name }}</span>
+                {% endif %}
+                {% if task.description %}
+                    <p class="text-muted" style="margin-top: 0.5rem;">{{ task.description }}</p>
+                {% endif %}
+            </div>
+
+            <!-- Scheduled Date (Required) -->
+            <div class="form-group">
+                <label for="scheduled_date" class="form-label">Appointment Date *</label>
+                <input
+                    type="date"
+                    id="scheduled_date"
+                    name="scheduled_date"
+                    class="form-input"
+                    required
+                >
+                <small class="form-help">When is your appointment?</small>
+            </div>
+
+            <!-- Scheduled Time (Optional) -->
+            <div class="form-group">
+                <label for="scheduled_time" class="form-label">Appointment Time</label>
+                <input
+                    type="time"
+                    id="scheduled_time"
+                    name="scheduled_time"
+                    class="form-input"
+                >
+                <small class="form-help">Optional: What time is your appointment?</small>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">📅 Schedule Appointment</button>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Info Card -->
+<div class="card card-info">
+    <div class="card-header">
+        <h3>💡 About Once-a-Year Tasks</h3>
+    </div>
+    <div class="card-body">
+        <ul>
+            <li>Schedule your appointment and we'll remind you</li>
+            <li>After the appointment happens, mark it as complete</li>
+            <li>The task will reappear next year as "needs scheduling"</li>
+            <li>Perfect for annual checkups, inspections, and renewals</li>
+        </ul>
+    </div>
+</div>
+
+{% endblock %}

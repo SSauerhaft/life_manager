@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+
+{% block title %}{{ item.title }} - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Detailed view of a single knowledge item -->
+
+<div class="page-header">
+    <h1>Knowledge Item</h1>
+    <a href="{{ url_for('knowledge') }}" class="btn btn-secondary">← Back to Knowledge Base</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>{{ item.title }}</h2>
+        {% if item.category_name %}
+            <span class="badge badge-category">{{ item.category_name }}</span>
+        {% endif %}
+    </div>
+    <div class="card-body">
+        <!-- Full Content -->
+        <div class="detail-section">
+            <h3>Content</h3>
+            <div class="knowledge-full-content">
+                {{ item.content }}
+            </div>
+        </div>
+
+        <!-- Metadata -->
+        <div class="detail-section">
+            <h3>Details</h3>
+            <table class="detail-table">
+                {% if item.location %}
+                <tr>
+                    <th>📍 Location:</th>
+                    <td>{{ item.location }}</td>
+                </tr>
+                {% endif %}
+                {% if item.tags %}
+                <tr>
+                    <th>🏷️ Tags:</th>
+                    <td>
+                        {% for tag in item.tags.split(',') %}
+                            <span class="badge badge-tag">{{ tag.strip() }}</span>
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <th>Created:</th>
+                    <td>{{ item.created_at }}</td>
+                </tr>
+                <tr>
+                    <th>Last Updated:</th>
+                    <td>{{ item.updated_at }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Actions -->
+        <div class="detail-actions">
+            <form action="{{ url_for('delete_knowledge', knowledge_id=item.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ item.title }}')">
+                <button type="submit" class="btn btn-danger">🗑️ Delete Item</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

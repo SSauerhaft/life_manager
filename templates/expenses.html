@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}Expenses - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Expenses page for tracking bills and utilities -->
+
+<div class="page-header">
+    <h1>Expenses</h1>
+    <a href="{{ url_for('add_expense') }}" class="btn btn-primary">➕ Add Expense</a>
+</div>
+
+<!-- Time Range Filter -->
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('expenses') }}" method="GET" class="filter-form">
+            <label for="months">Show expenses from the last:</label>
+            <select id="months" name="months" class="form-input" onchange="this.form.submit()">
+                <option value="3" {% if months == 3 %}selected{% endif %}>3 months</option>
+                <option value="6" {% if months == 6 %}selected{% endif %}>6 months</option>
+                <option value="12" {% if months == 12 %}selected{% endif %}>12 months</option>
+                <option value="24" {% if months == 24 %}selected{% endif %}>24 months</option>
+            </select>
+        </form>
+    </div>
+</div>
+
+<!-- Expenses List -->
+{% if expenses %}
+    <div class="card">
+        <div class="card-header">
+            <h2>💰 All Expenses ({{ expenses|length }})</h2>
+        </div>
+        <div class="card-body">
+            <!-- Summary Statistics -->
+            {% set total = expenses | sum(attribute='amount') %}
+            {% set paid = expenses | selectattr('paid_date') | list %}
+            {% set unpaid = expenses | rejectattr('paid_date') | list %}
+
+            <div class="expense-summary">
+                <div class="summary-card">
+                    <div class="summary-label">Total</div>
+                    <div class="summary-value">${{ "%.2f"|format(total) }}</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Paid</div>
+                    <div class="summary-value text-success">{{ paid|length }}</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Unpaid</div>
+                    <div class="summary-value text-warning">{{ unpaid|length }}</div>
+                </div>
+            </div>
+
+            <!-- Expense List -->
+            <ul class="expense-list">
+                {% for expense in expenses %}
+                <li class="expense-item {% if not expense.paid_date %}expense-unpaid{% endif %}">
+                    <div class="expense-info">
+                        <strong>{{ expense.title }}</strong>
+                        <span class="badge badge-category">{{ expense.category }}</span>
+                        <div class="expense-meta">
+                            Due: {{ expense.due_date }}
+                            {% if expense.paid_date %}
+                                | <span class="text-success">✓ Paid: {{ expense.paid_date }}</span>
+                            {% else %}
+                                | <span class="text-warning">⚠️ Unpaid</span>
+                            {% endif %}
+                        </div>
+                        {% if expense.notes %}
+                            <div class="expense-notes">{{ expense.notes }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="expense-amount">
+                        ${{ "%.2f"|format(expense.amount) }}
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Expense Comparison Link -->
+    <div class="card card-info">
+        <div class="card-body">
+            <p><strong>💡 Want to compare expenses over time?</strong></p>
+            <p>View month-over-month trends for specific categories:</p>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                <a href="{{ url_for('compare_expenses', category='utility', months=12) }}" class="btn btn-sm btn-secondary">Utility</a>
+                <a href="{{ url_for('compare_expenses', category='insurance', months=12) }}" class="btn btn-sm btn-secondary">Insurance</a>
+                <a href="{{ url_for('compare_expenses', category='tax', months=12) }}" class="btn btn-sm btn-secondary">Tax</a>
+            </div>
+        </div>
+    </div>
+
+{% else %}
+    <!-- Empty state -->
+    <div class="card">
+        <div class="card-body">
+            <p class="empty-state">
+                No expenses recorded yet. Click "Add Expense" to start tracking your bills and costs.
+            </p>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

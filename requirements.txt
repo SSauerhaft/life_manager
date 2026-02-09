@@ -1,0 +1,8 @@
+# Flask web framework for building the web UI
+Flask==3.0.0
+
+# Python date utilities (already used in life_manager.py)
+python-dateutil==2.8.2
+
+# Werkzeug for WSGI utilities (comes with Flask but pinned for stability)
+Werkzeug==3.0.1

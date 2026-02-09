@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+
+{% block title %}Knowledge Base - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Knowledge base page for storing reference information -->
+
+<div class="page-header">
+    <h1>Knowledge Base</h1>
+    <a href="{{ url_for('add_knowledge') }}" class="btn btn-primary">➕ Add Knowledge Item</a>
+</div>
+
+<!-- Search Form -->
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('knowledge') }}" method="GET" class="search-form">
+            <input
+                type="text"
+                name="q"
+                placeholder="Search by title, content, location, or tags..."
+                class="form-input"
+                value="{{ query }}"
+                autocomplete="off"
+            >
+            <button type="submit" class="btn btn-primary">🔍 Search</button>
+            {% if query %}
+                <a href="{{ url_for('knowledge') }}" class="btn btn-secondary">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<!-- Search Results / All Items -->
+{% if query %}
+    <div class="card">
+        <div class="card-header">
+            <h2>Search Results for "{{ query }}"</h2>
+        </div>
+        <div class="card-body">
+            {% if items %}
+                <p>Found {{ items|length }} item(s)</p>
+            {% endif %}
+        </div>
+    </div>
+{% endif %}
+
+{% if items %}
+    <!-- Display knowledge items as cards -->
+    <div class="knowledge-grid">
+        {% for item in items %}
+        <div class="card knowledge-card">
+            <div class="card-header">
+                <h3>{{ item.title }}</h3>
+                {% if item.category_name %}
+                    <span class="badge badge-category">{{ item.category_name }}</span>
+                {% endif %}
+                {% for unit in item.units %}
+                    <span class="badge badge-tag">🏢 {{ unit.name }}</span>
+                {% endfor %}
+                {% for member in item.family_members %}
+                    <span class="badge badge-tag">👤 {{ member.name }}</span>
+                {% endfor %}
+            </div>
+            <div class="card-body">
+                <!-- Content Preview (first 200 characters) -->
+                <p class="knowledge-content">
+                    {% if item.content|length > 200 %}
+                        {{ item.content[:200] }}...
+                    {% else %}
+                        {{ item.content }}
+                    {% endif %}
+                </p>
+
+                <!-- Metadata -->
+                <div class="knowledge-meta">
+                    {% if item.location %}
+                        <div class="meta-item">
+                            <strong>📍 Location:</strong> {{ item.location }}
+                        </div>
+                    {% endif %}
+
+                    {% if item.tags %}
+                        <div class="meta-item">
+                            <strong>🏷️ Tags:</strong>
+                            {% for tag in item.tags.split(',') %}
+                                <span class="badge badge-tag">{{ tag.strip() }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="meta-item">
+                        <small class="text-muted">Added: {{ item.created_at }}</small>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="knowledge-actions">
+                    <a href="{{ url_for('knowledge_detail', knowledge_id=item.id) }}" class="btn btn-sm btn-primary">View Full</a>
+                    <form action="{{ url_for('delete_knowledge', knowledge_id=item.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ item.title }}')">
+                        <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <!-- Empty state -->
+    <div class="card">
+        <div class="card-body">
+            <p class="empty-state">
+                {% if query %}
+                    No knowledge items found matching "{{ query }}".
+                {% else %}
+                    No knowledge items yet! Click "Add Knowledge Item" to start building your reference library.
+                {% endif %}
+            </p>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+
+{% block title %}Add Knowledge - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Form for adding a new knowledge base item -->
+
+<div class="page-header">
+    <h1>Add Knowledge Item</h1>
+    <a href="{{ url_for('knowledge') }}" class="btn btn-secondary">← Back to Knowledge Base</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('add_knowledge') }}" method="POST" class="form">
+            <!-- Title (Required) -->
+            <div class="form-group">
+                <label for="title" class="form-label">Title *</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    class="form-input"
+                    required
+                    placeholder="e.g., Living Room Light Bulbs"
+                    autocomplete="off"
+                >
+                <small class="form-help">A short, descriptive title for quick reference</small>
+            </div>
+
+            <!-- Content (Required) -->
+            <div class="form-group">
+                <label for="content" class="form-label">Content *</label>
+                <textarea
+                    id="content"
+                    name="content"
+                    class="form-input"
+                    rows="6"
+                    required
+                    placeholder="e.g., 60W equivalent LED, Soft White (2700K), Standard A19 base. Available at Home Depot SKU: 123456"
+                ></textarea>
+                <small class="form-help">
+                    Store any information you need to remember: part numbers, specs, instructions, etc.
+                </small>
+            </div>
+
+            <!-- Category Selection -->
+            <div class="form-group">
+                <label for="category_id" class="form-label">Category</label>
+                <select id="category_id" name="category_id" class="form-input">
+                    <option value="">No Category</option>
+                    {% for category in categories %}
+                        <!-- Only show categories that support knowledge items -->
+                        {% if category.type in ['knowledge', 'both'] %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Organize your knowledge items by category.
+                    <a href="{{ url_for('categories') }}" class="link">Manage categories</a>
+                </small>
+            </div>
+
+            <!-- Unit Selection (for property-specific knowledge) -->
+            <div class="form-group">
+                <label for="unit_ids" class="form-label">Property Units</label>
+                <select id="unit_ids" name="unit_ids" class="form-input" multiple size="5">
+                    {% for unit in units %}
+                        <option value="{{ unit.id }}">{{ unit.name }}</option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Select one or more units (hold Ctrl/Cmd to select multiple).
+                    For unit-specific knowledge (e.g., "Unit 1 Water Filter Type").
+                    <a href="{{ url_for('manage_units') }}" class="link">Manage units</a>
+                </small>
+            </div>
+
+            <!-- Family Member Selection (for person-specific knowledge) -->
+            <div class="form-group">
+                <label for="family_member_ids" class="form-label">Family Members</label>
+                <select id="family_member_ids" name="family_member_ids" class="form-input" multiple size="5">
+                    {% for member in family_members %}
+                        <option value="{{ member.id }}">{{ member.name }}</option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Select one or more family members (hold Ctrl/Cmd to select multiple).
+                    For person-specific knowledge (e.g., "John's Allergies", "Sarah's Doctor Info").
+                    <a href="{{ url_for('manage_family_members') }}" class="link">Manage family members</a>
+                </small>
+            </div>
+
+            <!-- Location -->
+            <div class="form-group">
+                <label for="location" class="form-label">Location</label>
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    class="form-input"
+                    placeholder="e.g., Living Room, Kitchen, Basement"
+                    autocomplete="off"
+                >
+                <small class="form-help">Where in your home/life does this apply?</small>
+            </div>
+
+            <!-- Tags (Comma-separated) -->
+            <div class="form-group">
+                <label for="tags" class="form-label">Tags</label>
+                <input
+                    type="text"
+                    id="tags"
+                    name="tags"
+                    class="form-input"
+                    placeholder="e.g., lightbulb, ceiling, LED"
+                    autocomplete="off"
+                >
+                <small class="form-help">
+                    Comma-separated tags for easier searching (e.g., "lightbulb, LED, 60W")
+                </small>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">✓ Save Knowledge Item</button>
+                <a href="{{ url_for('knowledge') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Tips Card -->
+<div class="card card-info">
+    <div class="card-header">
+        <h3>💡 Knowledge Base Tips</h3>
+    </div>
+    <div class="card-body">
+        <ul>
+            <li><strong>Home Info:</strong> Paint colors, lightbulb types, HVAC filter sizes</li>
+            <li><strong>Product Details:</strong> Model numbers, serial numbers, purchase dates</li>
+            <li><strong>Instructions:</strong> How to reset devices, where shutoff valves are</li>
+            <li><strong>Contacts:</strong> Contractor info, warranty details</li>
+            <li><strong>Measurements:</strong> Room dimensions, furniture sizes</li>
+            <li><strong>Unit-Specific:</strong> "Unit 1 Water Filter: Type A", "Unit 2 Water Filter: Type B"</li>
+            <li><strong>Person-Specific:</strong> "John's Allergies", "Sarah's Doctor Contact", "Rex's Vet Info"</li>
+        </ul>
+    </div>
+</div>
+
+{% endblock %}

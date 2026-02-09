@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Family Members - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Family members management page -->
+
+<div class="page-header">
+    <h1>Family Members</h1>
+    <p class="subtitle">Track health and personal tasks for your family</p>
+</div>
+
+<!-- Add Family Member Form -->
+<div class="card">
+    <div class="card-header">
+        <h2>➕ Add New Family Member</h2>
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('add_family_member') }}" method="POST" class="form">
+            <div class="form-group">
+                <input
+                    type="text"
+                    name="name"
+                    class="form-input"
+                    placeholder="Name (e.g., John, Sarah, Rex the Dog)"
+                    required
+                    autocomplete="off"
+                >
+            </div>
+            <div class="form-group">
+                <select name="relationship" class="form-input">
+                    <option value="">Select relationship</option>
+                    <option value="Self">Self</option>
+                    <option value="Spouse">Spouse/Partner</option>
+                    <option value="Child">Child</option>
+                    <option value="Parent">Parent</option>
+                    <option value="Pet">Pet</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <textarea
+                    name="notes"
+                    class="form-input"
+                    rows="2"
+                    placeholder="Notes (optional)"
+                ></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Family Member</button>
+        </form>
+    </div>
+</div>
+
+<!-- Existing Family Members -->
+{% if members %}
+    <div class="card">
+        <div class="card-header">
+            <h2>👨‍👩‍👧‍👦 All Family Members ({{ members|length }})</h2>
+        </div>
+        <div class="card-body">
+            <div class="categories-grid">
+                {% for member in members %}
+                <div class="category-card">
+                    <div class="category-name">{{ member.name }}</div>
+                    {% if member.relationship %}
+                        <div class="category-type">{{ member.relationship }}</div>
+                    {% endif %}
+                    {% if member.notes %}
+                        <div class="category-type" style="margin-top: 0.5rem; font-size: 0.8rem;">{{ member.notes }}</div>
+                    {% endif %}
+                    <form action="{{ url_for('delete_family_member', member_id=member.id) }}" method="POST" style="margin-top: 0.5rem;" onsubmit="return confirmDelete('{{ member.name }}')">
+                        <button type="submit" class="btn btn-sm btn-danger">🗑️ Delete</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="card">
+        <div class="card-body">
+            <p class="empty-state">No family members yet. Create your first entry above!</p>
+        </div>
+    </div>
+{% endif %}
+
+<!-- Info Card -->
+<div class="card card-info">
+    <div class="card-header">
+        <h3>💡 About Family Members</h3>
+    </div>
+    <div class="card-body">
+        <p>Track health and personal tasks for each family member.</p>
+        <p><strong>Examples:</strong></p>
+        <ul>
+            <li><strong>Self</strong> - Your own appointments and tasks</li>
+            <li><strong>John (Spouse)</strong> - Partner's checkups</li>
+            <li><strong>Emma (Child)</strong> - Kids' appointments and activities</li>
+            <li><strong>Rex (Pet)</strong> - Pet vaccinations and vet visits</li>
+        </ul>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Add Annual Task - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Form for adding a new once-a-year task -->
+
+<div class="page-header">
+    <h1>Add Once-a-Year Task</h1>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">← Back to Dashboard</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('add_annual_task') }}" method="POST" class="form">
+            <!-- Title (Required) -->
+            <div class="form-group">
+                <label for="title" class="form-label">Task Title *</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    class="form-input"
+                    required
+                    placeholder="e.g., Annual PCP Checkup"
+                    autocomplete="off"
+                >
+                <small class="form-help">What needs to happen once a year?</small>
+            </div>
+
+            <!-- Description (Optional) -->
+            <div class="form-group">
+                <label for="description" class="form-label">Description</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    class="form-input"
+                    rows="3"
+                    placeholder="e.g., Schedule with Dr. Smith, bring insurance card"
+                ></textarea>
+                <small class="form-help">Any notes or details</small>
+            </div>
+
+            <!-- Category Selection -->
+            <div class="form-group">
+                <label for="category_id" class="form-label">Category</label>
+                <select id="category_id" name="category_id" class="form-input">
+                    <option value="">No Category</option>
+                    {% for category in categories %}
+                        {% if category.type in ['task', 'both'] %}
+                            <option value="{{ category.id }}">{{ category.name }}</option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Organize by category.
+                    <a href="{{ url_for('categories') }}" class="link">Manage categories</a>
+                </small>
+            </div>
+
+            <!-- Unit Selection (for property-related tasks) -->
+            <div class="form-group">
+                <label for="unit_ids" class="form-label">Property Units</label>
+                <select id="unit_ids" name="unit_ids" class="form-input" multiple size="5">
+                    {% for unit in units %}
+                        <option value="{{ unit.id }}">{{ unit.name }}</option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Select one or more units (hold Ctrl/Cmd to select multiple).
+                    For property tasks (sprinkler inspection, HVAC maintenance).
+                    <a href="{{ url_for('manage_units') }}" class="link">Manage units</a>
+                </small>
+            </div>
+
+            <!-- Family Member Selection (for personal/health tasks) -->
+            <div class="form-group">
+                <label for="family_member_ids" class="form-label">Family Members</label>
+                <select id="family_member_ids" name="family_member_ids" class="form-input" multiple size="5">
+                    {% for member in family_members %}
+                        <option value="{{ member.id }}">{{ member.name }}</option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Select one or more family members (hold Ctrl/Cmd to select multiple).
+                    For personal/health tasks (annual checkup, vaccinations).
+                    <a href="{{ url_for('manage_family_members') }}" class="link">Manage family members</a>
+                </small>
+            </div>
+
+            <!-- Linked Knowledge Items (Reference Information) -->
+            <div class="form-group">
+                <label for="knowledge_items" class="form-label">Linked Knowledge</label>
+                <select id="knowledge_items" name="knowledge_items" class="form-input" multiple size="5">
+                    {% for item in knowledge_items %}
+                        <option value="{{ item.id }}">{{ item.title }}</option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Link reference information to this task (hold Ctrl/Cmd to select multiple).
+                    Example: Link "Dr. Smith Contact Info" to "Annual PCP Checkup".
+                    <a href="{{ url_for('knowledge') }}" class="link">Manage knowledge</a>
+                </small>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">✓ Add Annual Task</button>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Examples Card -->
+<div class="card card-info">
+    <div class="card-header">
+        <h3>💡 Examples of Once-a-Year Tasks</h3>
+    </div>
+    <div class="card-body">
+        <strong>Health:</strong>
+        <ul>
+            <li>Annual physical (PCP)</li>
+            <li>Gynecologist checkup</li>
+            <li>Dentist cleaning</li>
+            <li>Eye exam</li>
+            <li>Pet vaccinations</li>
+        </ul>
+
+        <strong>Property/Home:</strong>
+        <ul>
+            <li>Sprinkler inspection</li>
+            <li>HVAC maintenance</li>
+            <li>Chimney cleaning</li>
+            <li>Septic tank pumping</li>
+            <li>Fire extinguisher inspection</li>
+        </ul>
+
+        <strong>Financial/Administrative:</strong>
+        <ul>
+            <li>NYC property owner forms</li>
+            <li>LLC annual filing</li>
+            <li>Insurance policy renewal</li>
+            <li>Vehicle registration</li>
+            <li>Professional license renewal</li>
+        </ul>
+
+        <strong>Personal:</strong>
+        <ul>
+            <li>FSA deadline reminder</li>
+            <li>Review subscriptions</li>
+            <li>Update emergency contacts</li>
+        </ul>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}{{ task.title }} - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Detailed view of a single task including completion history -->
+
+<div class="page-header">
+    <h1>Task Details</h1>
+    <a href="{{ url_for('tasks') }}" class="btn btn-secondary">← Back to Tasks</a>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <h2>{{ task.title }}</h2>
+        <div>
+            {% if task.category_name %}
+                <span class="badge badge-category">{{ task.category_name }}</span>
+            {% endif %}
+            <span class="badge badge-priority-{{ task.priority }}">{{ task.priority }}</span>
+        </div>
+    </div>
+    <div class="card-body">
+        <!-- Task Information -->
+        <div class="detail-section">
+            <h3>Information</h3>
+            <table class="detail-table">
+                <tr>
+                    <th>Description:</th>
+                    <td>{{ task.description or 'No description' }}</td>
+                </tr>
+                <tr>
+                    <th>Due Date:</th>
+                    <td>
+                        {% if task.next_due_date %}
+                            {{ task.next_due_date }}
+                        {% else %}
+                            No due date set
+                        {% endif %}
+                    </td>
+                </tr>
+                <tr>
+                    <th>Recurrence:</th>
+                    <td>{{ task.recurrence_rule }}</td>
+                </tr>
+                <tr>
+                    <th>Lead Time:</th>
+                    <td>{{ task.lead_time_days }} days before due date</td>
+                </tr>
+                <tr>
+                    <th>Last Completed:</th>
+                    <td>
+                        {% if task.last_completed_date %}
+                            {{ task.last_completed_date }}
+                        {% else %}
+                            Never completed
+                        {% endif %}
+                    </td>
+                </tr>
+                {% if task.is_weather_triggered %}
+                <tr>
+                    <th>Weather Trigger:</th>
+                    <td>{{ task.weather_condition }}</td>
+                </tr>
+                {% endif %}
+                <tr>
+                    <th>Created:</th>
+                    <td>{{ task.created_at }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- Actions -->
+        <div class="detail-actions">
+            <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" style="display: inline;">
+                <button type="submit" class="btn btn-success">✓ Mark as Complete</button>
+            </form>
+            <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ task.title }}')">
+                <button type="submit" class="btn btn-danger">🗑️ Delete Task</button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Completion History -->
+{% if history %}
+<div class="card">
+    <div class="card-header">
+        <h2>📜 Completion History ({{ history|length }} times)</h2>
+    </div>
+    <div class="card-body">
+        <ul class="history-list">
+            {% for completion in history %}
+            <li class="history-item">
+                <div class="history-date">{{ completion.completed_date }}</div>
+                {% if completion.notes %}
+                    <div class="history-notes">Notes: {{ completion.notes }}</div>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% else %}
+<div class="card">
+    <div class="card-body">
+        <p class="empty-state">This task has never been completed.</p>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Add Expense - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Form for adding a new expense/bill -->
+
+<div class="page-header">
+    <h1>Add Expense</h1>
+    <a href="{{ url_for('expenses') }}" class="btn btn-secondary">← Back to Expenses</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('add_expense') }}" method="POST" class="form">
+            <!-- Title (Required) -->
+            <div class="form-group">
+                <label for="title" class="form-label">Expense Title *</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    class="form-input"
+                    required
+                    placeholder="e.g., Electric Bill - January"
+                    autocomplete="off"
+                >
+                <small class="form-help">Name of the bill or expense</small>
+            </div>
+
+            <!-- Amount (Required) -->
+            <div class="form-group">
+                <label for="amount" class="form-label">Amount *</label>
+                <input
+                    type="number"
+                    id="amount"
+                    name="amount"
+                    class="form-input"
+                    step="0.01"
+                    min="0"
+                    required
+                    placeholder="0.00"
+                >
+                <small class="form-help">Cost in dollars</small>
+            </div>
+
+            <!-- Category (Required) -->
+            <div class="form-group">
+                <label for="category" class="form-label">Category *</label>
+                <select id="category" name="category" class="form-input" required>
+                    <option value="">Select category</option>
+                    <option value="utility">Utility (Electric, Gas, Water)</option>
+                    <option value="insurance">Insurance (Home, Car, Health)</option>
+                    <option value="tax">Tax (Property, Income)</option>
+                    <option value="subscription">Subscription (Streaming, Software)</option>
+                    <option value="maintenance">Home Maintenance</option>
+                    <option value="medical">Medical/Health</option>
+                    <option value="other">Other</option>
+                </select>
+                <small class="form-help">Type of expense for tracking and comparison</small>
+            </div>
+
+            <!-- Due Date -->
+            <div class="form-group">
+                <label for="due_date" class="form-label">Due Date *</label>
+                <input
+                    type="date"
+                    id="due_date"
+                    name="due_date"
+                    class="form-input"
+                    required
+                >
+                <small class="form-help">When is this expense due?</small>
+            </div>
+
+            <!-- Paid Date (Optional) -->
+            <div class="form-group">
+                <label for="paid_date" class="form-label">Paid Date (if already paid)</label>
+                <input
+                    type="date"
+                    id="paid_date"
+                    name="paid_date"
+                    class="form-input"
+                >
+                <small class="form-help">Leave blank if not yet paid</small>
+            </div>
+
+            <!-- Notes (Optional) -->
+            <div class="form-group">
+                <label for="notes" class="form-label">Notes</label>
+                <textarea
+                    id="notes"
+                    name="notes"
+                    class="form-input"
+                    rows="3"
+                    placeholder="e.g., Account number, confirmation number, payment method"
+                ></textarea>
+                <small class="form-help">Any additional details about this expense</small>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">✓ Add Expense</button>
+                <a href="{{ url_for('expenses') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Set today as default due date
+    document.getElementById('due_date').valueAsDate = new Date();
+</script>
+{% endblock %}

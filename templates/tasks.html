@@ -1,0 +1,215 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Tasks page showing all tasks -->
+
+<div class="page-header">
+    <h1>All Tasks</h1>
+    <a href="{{ url_for('add_task') }}" class="btn btn-primary">➕ Add New Task</a>
+</div>
+
+{% if overdue or upcoming or future or no_date %}
+    <!-- Tasks are pre-categorized by the backend -->
+
+    <!-- Overdue Tasks -->
+    {% if overdue %}
+    <div class="card card-danger">
+        <div class="card-header">
+            <h2>⚠️ Overdue ({{ overdue|length }})</h2>
+        </div>
+        <div class="card-body">
+            <ul class="task-list">
+                {% for task in overdue %}
+                <li class="task-item task-overdue">
+                    <div class="task-info">
+                        <strong>{{ task.title }}</strong>
+                        {% if task.category_name %}
+                            <span class="badge badge-category">{{ task.category_name }}</span>
+                        {% endif %}
+                        <span class="badge badge-priority-{{ task.priority }}">{{ task.priority }}</span>
+                        <div class="task-meta">
+                            Due: {{ task.next_due_date }}
+                            {% if task.recurrence_rule != 'one-time' %}
+                                | Repeats: {{ task.recurrence_rule }}
+                            {% endif %}
+                        </div>
+                        {% if task.description %}
+                            <div class="task-description">{{ task.description }}</div>
+                        {% endif %}
+                        {% if task.linked_knowledge %}
+                            <div class="linked-knowledge">
+                                <strong>📚 Reference:</strong>
+                                {% for item in task.linked_knowledge %}
+                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" style="display: inline;">
+                            <button type="submit" class="btn btn-sm btn-success">✓ Complete</button>
+                        </form>
+                        <a href="{{ url_for('task_detail', task_id=task.id) }}" class="btn btn-sm btn-secondary">View</a>
+                        <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ task.title }}')">
+                            <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                        </form>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Upcoming Tasks (Next 30 Days) -->
+    {% if upcoming %}
+    <div class="card">
+        <div class="card-header">
+            <h2>📅 Upcoming (Next 30 Days) - {{ upcoming|length }}</h2>
+        </div>
+        <div class="card-body">
+            <ul class="task-list">
+                {% for task in upcoming %}
+                <li class="task-item">
+                    <div class="task-info">
+                        <strong>{{ task.title }}</strong>
+                        {% if task.category_name %}
+                            <span class="badge badge-category">{{ task.category_name }}</span>
+                        {% endif %}
+                        <span class="badge badge-priority-{{ task.priority }}">{{ task.priority }}</span>
+                        <div class="task-meta">
+                            Due: {{ task.next_due_date }}
+                            {% if task.recurrence_rule != 'one-time' %}
+                                | Repeats: {{ task.recurrence_rule }}
+                            {% endif %}
+                        </div>
+                        {% if task.description %}
+                            <div class="task-description">{{ task.description }}</div>
+                        {% endif %}
+                        {% if task.linked_knowledge %}
+                            <div class="linked-knowledge">
+                                <strong>📚 Reference:</strong>
+                                {% for item in task.linked_knowledge %}
+                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" style="display: inline;">
+                            <button type="submit" class="btn btn-sm btn-success">✓</button>
+                        </form>
+                        <a href="{{ url_for('task_detail', task_id=task.id) }}" class="btn btn-sm btn-secondary">View</a>
+                        <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ task.title }}')">
+                            <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                        </form>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Future Tasks (Beyond 30 Days) -->
+    {% if future %}
+    <div class="card">
+        <div class="card-header">
+            <h2>🔮 Future (Beyond 30 Days) - {{ future|length }}</h2>
+        </div>
+        <div class="card-body">
+            <ul class="task-list">
+                {% for task in future %}
+                <li class="task-item">
+                    <div class="task-info">
+                        <strong>{{ task.title }}</strong>
+                        {% if task.category_name %}
+                            <span class="badge badge-category">{{ task.category_name }}</span>
+                        {% endif %}
+                        <span class="badge badge-priority-{{ task.priority }}">{{ task.priority }}</span>
+                        <div class="task-meta">
+                            Due: {{ task.next_due_date }}
+                            {% if task.recurrence_rule != 'one-time' %}
+                                | Repeats: {{ task.recurrence_rule }}
+                            {% endif %}
+                        </div>
+                        {% if task.linked_knowledge %}
+                            <div class="linked-knowledge">
+                                <strong>📚 Reference:</strong>
+                                {% for item in task.linked_knowledge %}
+                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <a href="{{ url_for('task_detail', task_id=task.id) }}" class="btn btn-sm btn-secondary">View</a>
+                        <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ task.title }}')">
+                            <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                        </form>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Tasks Without Due Dates -->
+    {% if no_date %}
+    <div class="card">
+        <div class="card-header">
+            <h2>📝 No Due Date - {{ no_date|length }}</h2>
+        </div>
+        <div class="card-body">
+            <ul class="task-list">
+                {% for task in no_date %}
+                <li class="task-item">
+                    <div class="task-info">
+                        <strong>{{ task.title }}</strong>
+                        {% if task.category_name %}
+                            <span class="badge badge-category">{{ task.category_name }}</span>
+                        {% endif %}
+                        <span class="badge badge-priority-{{ task.priority }}">{{ task.priority }}</span>
+                        {% if task.description %}
+                            <div class="task-description">{{ task.description }}</div>
+                        {% endif %}
+                        {% if task.linked_knowledge %}
+                            <div class="linked-knowledge">
+                                <strong>📚 Reference:</strong>
+                                {% for item in task.linked_knowledge %}
+                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                {% endfor %}
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="task-actions">
+                        <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" style="display: inline;">
+                            <button type="submit" class="btn btn-sm btn-success">✓</button>
+                        </form>
+                        <a href="{{ url_for('task_detail', task_id=task.id) }}" class="btn btn-sm btn-secondary">View</a>
+                        <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ task.title }}')">
+                            <button type="submit" class="btn btn-sm btn-danger">🗑️</button>
+                        </form>
+                    </div>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+    {% endif %}
+
+{% else %}
+    <!-- Empty state when no tasks exist -->
+    <div class="card">
+        <div class="card-body">
+            <p class="empty-state">
+                No tasks yet! Click "Add New Task" to get started.
+            </p>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}

@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+
+{% block title %}Property Units - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Property units management page -->
+
+<div class="page-header">
+    <h1>Property Units</h1>
+    <p class="subtitle">Manage your rental properties and units</p>
+</div>
+
+<!-- Add Unit Form -->
+<div class="card">
+    <div class="card-header">
+        <h2>➕ Add New Unit</h2>
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('add_unit') }}" method="POST" class="form">
+            <div class="form-group">
+                <input
+                    type="text"
+                    name="name"
+                    class="form-input"
+                    placeholder="Unit name (e.g., Unit 3A, Building B)"
+                    required
+                    autocomplete="off"
+                >
+            </div>
+            <div class="form-group">
+                <input
+                    type="text"
+                    name="address"
+                    class="form-input"
+                    placeholder="Address (optional)"
+                    autocomplete="off"
+                >
+            </div>
+            <div class="form-group">
+                <textarea
+                    name="notes"
+                    class="form-input"
+                    rows="2"
+                    placeholder="Notes (optional)"
+                ></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Add Unit</button>
+        </form>
+    </div>
+</div>
+
+<!-- Existing Units -->
+{% if units %}
+    <div class="card">
+        <div class="card-header">
+            <h2>🏢 All Units ({{ units|length }})</h2>
+        </div>
+        <div class="card-body">
+            <div class="categories-grid">
+                {% for unit in units %}
+                <div class="category-card">
+                    <div class="category-name">{{ unit.name }}</div>
+                    {% if unit.address %}
+                        <div class="category-type">📍 {{ unit.address }}</div>
+                    {% endif %}
+                    {% if unit.notes %}
+                        <div class="category-type" style="margin-top: 0.5rem; font-size: 0.8rem;">{{ unit.notes }}</div>
+                    {% endif %}
+                    <form action="{{ url_for('delete_unit', unit_id=unit.id) }}" method="POST" style="margin-top: 0.5rem;" onsubmit="return confirmDelete('{{ unit.name }}')">
+                        <button type="submit" class="btn btn-sm btn-danger">🗑️ Delete</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="card">
+        <div class="card-body">
+            <p class="empty-state">No units yet. Create your first unit above!</p>
+        </div>
+    </div>
+{% endif %}
+
+<!-- Info Card -->
+<div class="card card-info">
+    <div class="card-header">
+        <h3>💡 About Property Units</h3>
+    </div>
+    <div class="card-body">
+        <p>Track tasks and expenses for each property unit separately.</p>
+        <p><strong>Examples:</strong></p>
+        <ul>
+            <li><strong>Unit 3A</strong> - Apartment on 3rd floor</li>
+            <li><strong>Building B</strong> - Entire building</li>
+            <li><strong>Common Area</strong> - Shared spaces</li>
+            <li><strong>Parking Lot</strong> - External areas</li>
+        </ul>
+    </div>
+</div>
+
+{% endblock %}

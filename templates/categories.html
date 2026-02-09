@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}Categories - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Categories management page -->
+
+<div class="page-header">
+    <h1>Categories</h1>
+    <p class="subtitle">Organize your tasks and knowledge items</p>
+</div>
+
+<!-- Add Category Form -->
+<div class="card">
+    <div class="card-header">
+        <h2>➕ Add New Category</h2>
+    </div>
+    <div class="card-body">
+        <form action="{{ url_for('add_category') }}" method="POST" class="form-inline">
+            <div class="form-group" style="flex: 1;">
+                <input
+                    type="text"
+                    name="name"
+                    class="form-input"
+                    placeholder="Category name"
+                    required
+                    autocomplete="off"
+                >
+            </div>
+            <div class="form-group">
+                <select name="type" class="form-input" required>
+                    <option value="both">Both (Tasks & Knowledge)</option>
+                    <option value="task">Tasks Only</option>
+                    <option value="knowledge">Knowledge Only</option>
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">Add</button>
+        </form>
+    </div>
+</div>
+
+<!-- Existing Categories -->
+{% if categories %}
+    <div class="card">
+        <div class="card-header">
+            <h2>📁 All Categories ({{ categories|length }})</h2>
+        </div>
+        <div class="card-body">
+            <div class="categories-grid">
+                {% for category in categories %}
+                <div class="category-card">
+                    <div class="category-name">{{ category.name }}</div>
+                    <div class="category-type">
+                        {% if category.type == 'both' %}
+                            <span class="badge badge-success">Tasks & Knowledge</span>
+                        {% elif category.type == 'task' %}
+                            <span class="badge badge-primary">Tasks</span>
+                        {% elif category.type == 'knowledge' %}
+                            <span class="badge badge-info">Knowledge</span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+{% else %}
+    <div class="card">
+        <div class="card-body">
+            <p class="empty-state">No categories yet. Create your first category above!</p>
+        </div>
+    </div>
+{% endif %}
+
+<!-- Info Card -->
+<div class="card card-info">
+    <div class="card-header">
+        <h3>💡 About Categories</h3>
+    </div>
+    <div class="card-body">
+        <p>Categories help you organize your tasks and knowledge items.</p>
+        <p><strong>Examples:</strong></p>
+        <ul>
+            <li><strong>Home Maintenance</strong> (Tasks) - HVAC, plumbing, lawn care</li>
+            <li><strong>Health</strong> (Tasks) - Doctor appointments, prescriptions</li>
+            <li><strong>Home Reference</strong> (Knowledge) - Paint colors, lightbulb types</li>
+            <li><strong>Financial</strong> (Both) - Tax deadlines (tasks) and account info (knowledge)</li>
+        </ul>
+    </div>
+</div>
+
+{% endblock %}

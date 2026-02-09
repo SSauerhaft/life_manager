@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+
+{% block title %}Expense Comparison - {{ category|title }} - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Expense comparison page showing trends for a specific category -->
+
+<div class="page-header">
+    <h1>{{ category|title }} Expenses</h1>
+    <a href="{{ url_for('expenses') }}" class="btn btn-secondary">← Back to Expenses</a>
+</div>
+
+<!-- Filter Form -->
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('compare_expenses') }}" method="GET" class="filter-form">
+            <div style="display: flex; gap: 1rem; flex-wrap: wrap; align-items: center;">
+                <div>
+                    <label for="category">Category:</label>
+                    <select id="category" name="category" class="form-input" onchange="this.form.submit()">
+                        <option value="utility" {% if category == 'utility' %}selected{% endif %}>Utility</option>
+                        <option value="insurance" {% if category == 'insurance' %}selected{% endif %}>Insurance</option>
+                        <option value="tax" {% if category == 'tax' %}selected{% endif %}>Tax</option>
+                        <option value="subscription" {% if category == 'subscription' %}selected{% endif %}>Subscription</option>
+                        <option value="maintenance" {% if category == 'maintenance' %}selected{% endif %}>Maintenance</option>
+                        <option value="medical" {% if category == 'medical' %}selected{% endif %}>Medical</option>
+                        <option value="other" {% if category == 'other' %}selected{% endif %}>Other</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="months">Time Range:</label>
+                    <select id="months" name="months" class="form-input" onchange="this.form.submit()">
+                        <option value="6" {% if months == 6 %}selected{% endif %}>6 months</option>
+                        <option value="12" {% if months == 12 %}selected{% endif %}>12 months</option>
+                        <option value="24" {% if months == 24 %}selected{% endif %}>24 months</option>
+                    </select>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% if expenses %}
+    <!-- Summary Statistics -->
+    <div class="card">
+        <div class="card-header">
+            <h2>📊 Summary</h2>
+        </div>
+        <div class="card-body">
+            {% set total = expenses | sum(attribute='amount') %}
+            {% set average = total / expenses|length %}
+            {% set amounts = expenses | map(attribute='amount') | list %}
+            {% set max_amount = amounts | max %}
+            {% set min_amount = amounts | min %}
+
+            <div class="expense-summary">
+                <div class="summary-card">
+                    <div class="summary-label">Total</div>
+                    <div class="summary-value">${{ "%.2f"|format(total) }}</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Average</div>
+                    <div class="summary-value">${{ "%.2f"|format(average) }}</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Highest</div>
+                    <div class="summary-value">${{ "%.2f"|format(max_amount) }}</div>
+                </div>
+                <div class="summary-card">
+                    <div class="summary-label">Lowest</div>
+                    <div class="summary-value">${{ "%.2f"|format(min_amount) }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed List with Month-over-Month Comparison -->
+    <div class="card">
+        <div class="card-header">
+            <h2>💳 Expense History</h2>
+        </div>
+        <div class="card-body">
+            <ul class="expense-list">
+                {% for expense in expenses %}
+                    <li class="expense-item">
+                        <div class="expense-info">
+                            <strong>{{ expense.title }}</strong>
+                            <div class="expense-meta">
+                                Due: {{ expense.due_date }}
+                                {% if expense.paid_date %}
+                                    | Paid: {{ expense.paid_date }}
+                                {% endif %}
+
+                                <!-- Calculate percentage change from average -->
+                                {% set diff = expense.amount - average %}
+                                {% set pct = (diff / average * 100) if average > 0 else 0 %}
+                                {% if pct > 10 %}
+                                    | <span class="text-danger">+{{ "%.1f"|format(pct) }}% above average</span>
+                                {% elif pct < -10 %}
+                                    | <span class="text-success">{{ "%.1f"|format(pct) }}% below average</span>
+                                {% endif %}
+                            </div>
+                            {% if expense.notes %}
+                                <div class="expense-notes">{{ expense.notes }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="expense-amount">
+                            ${{ "%.2f"|format(expense.amount) }}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <!-- Insights Card -->
+    <div class="card card-info">
+        <div class="card-header">
+            <h3>💡 Insights</h3>
+        </div>
+        <div class="card-body">
+            <ul>
+                <li>You've recorded {{ expenses|length }} {{ category }} expenses in the last {{ months }} months</li>
+                <li>Your average {{ category }} expense is ${{ "%.2f"|format(average) }}</li>
+                {% set recent_two = expenses[:2] %}
+                {% if recent_two|length == 2 %}
+                    {% set change = recent_two[0].amount - recent_two[1].amount %}
+                    {% set change_pct = (change / recent_two[1].amount * 100) if recent_two[1].amount > 0 else 0 %}
+                    <li>
+                        Your most recent bill
+                        {% if change > 0 %}
+                            <span class="text-danger">increased by ${{ "%.2f"|format(change) }} (+{{ "%.1f"|format(change_pct) }}%)</span>
+                        {% elif change < 0 %}
+                            <span class="text-success">decreased by ${{ "%.2f"|format(-change) }} ({{ "%.1f"|format(change_pct) }}%)</span>
+                        {% else %}
+                            stayed the same
+                        {% endif %}
+                        compared to the previous one
+                    </li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+
+{% else %}
+    <!-- Empty state -->
+    <div class="card">
+        <div class="card-body">
+            <p class="empty-state">
+                No {{ category }} expenses found in the last {{ months }} months.
+            </p>
+        </div>
+    </div>
+{% endif %}
+
+{% endblock %}
