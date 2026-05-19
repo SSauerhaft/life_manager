@@ -397,6 +397,51 @@ body {
     color: #4a148c;  /* Darker purple on hover */
 }
 
+/* ===== LAST YEAR'S NOTES (EXPANDABLE) ===== */
+.last-year-notes {
+    margin-top: var(--spacing-sm);
+    border: 1px solid #e3f2fd;
+    border-radius: 4px;
+    background-color: #f5f9ff;
+}
+
+.notes-toggle {
+    cursor: pointer;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    font-size: 0.9rem;
+    color: #1976d2;
+    font-weight: 500;
+    user-select: none;
+    list-style: none;
+}
+
+.notes-toggle::-webkit-details-marker {
+    display: none;
+}
+
+.notes-toggle::before {
+    content: '▶ ';
+    display: inline-block;
+    transition: transform 0.2s;
+}
+
+details[open] .notes-toggle::before {
+    transform: rotate(90deg);
+}
+
+.notes-toggle:hover {
+    background-color: #e3f2fd;
+}
+
+.notes-content {
+    padding: var(--spacing-sm);
+    border-top: 1px solid #e3f2fd;
+    white-space: pre-line;
+    font-size: 0.85rem;
+    color: var(--text-color);
+    background-color: white;
+}
+
 .task-actions {
     display: flex;
     gap: var(--spacing-sm);

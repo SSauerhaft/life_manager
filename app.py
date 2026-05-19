@@ -44,27 +44,18 @@ def parse_date(date_string):
 
 @app.route('/')
 def index():
-    """
-    Dashboard home page showing:
-    - Overdue tasks (tasks that should have been completed)
-    - Upcoming tasks (tasks due in the next 30 days)
-    - Once-a-year tasks (annual reminders)
-    - Recent expenses (last 3 months)
-    """
-    # Get tasks that need attention
-    overdue = manager.get_overdue_tasks()
-    upcoming = manager.get_upcoming_tasks(days_ahead=30)
+    """Redirect to tasks page (main page)."""
+    return redirect(url_for('tasks'))
 
-    # Add linked knowledge, units, and family members to overdue and upcoming tasks
-    for task in overdue:
-        task['linked_knowledge'] = manager.get_linked_knowledge_for_task(task['id'])
-        task['units'] = manager.get_units_for_task(task['id'])
-        task['family_members'] = manager.get_family_members_for_task(task['id'])
-    for task in upcoming:
-        task['linked_knowledge'] = manager.get_linked_knowledge_for_task(task['id'])
-        task['units'] = manager.get_units_for_task(task['id'])
-        task['family_members'] = manager.get_family_members_for_task(task['id'])
 
+# ===== TASK ROUTES =====
+
+@app.route('/tasks')
+def tasks():
+    """
+    Display all tasks sorted by due date.
+    Shows annual tasks, overdue tasks, upcoming tasks (all future, sorted by date), and tasks without due dates.
+    """
     # Get once-a-year tasks (annual reminders)
     annual_tasks = manager.get_once_a_year_tasks()
 
@@ -77,59 +68,63 @@ def index():
             task['units'] = manager.get_units_for_task(task['id'])
             task['family_members'] = manager.get_family_members_for_task(task['id'])
 
-    # Get recent expenses for quick overview
-    recent_expenses = manager.get_all_expenses(months_back=3)
-
-    return render_template(
-        'dashboard.html',
-        overdue_tasks=overdue,
-        upcoming_tasks=upcoming,
-        annual_tasks=annual_tasks,
-        recent_expenses=recent_expenses
-    )
-
-
-# ===== TASK ROUTES =====
-
-@app.route('/tasks')
-def tasks():
-    """
-    Display all tasks with filtering options.
-    Shows tasks grouped by status (overdue, upcoming, future, completed).
-    """
+    # Get all regular tasks (non-annual)
     all_tasks = manager.get_all_tasks()
 
-    # Categorize tasks by status
+    # Categorize tasks: overdue, upcoming (all future tasks sorted by date), and needs scheduling
     today = datetime.now().strftime('%Y-%m-%d')
-    upcoming_date = (datetime.now() + timedelta(days=30)).strftime('%Y-%m-%d')
 
     overdue = []
-    upcoming = []
-    future = []
-    no_date = []
+    upcoming = []  # All tasks with future due dates, sorted by date (includes scheduled annual tasks)
+    needs_scheduling = []  # Regular tasks without due dates (will be shown with annual unscheduled tasks)
 
     for task in all_tasks:
         if task['next_due_date']:
             if task['next_due_date'] < today:
                 overdue.append(task)
-            elif task['next_due_date'] <= upcoming_date:
-                upcoming.append(task)
             else:
-                future.append(task)
+                upcoming.append(task)
         else:
-            no_date.append(task)
+            # Task has no due date - needs scheduling
+            # BUT only if it's not a completed one-time task
+            if task['recurrence_rule'] == 'one-time' and task['last_completed_date']:
+                # This is a completed one-time task - skip it here, will be in completed list
+                pass
+            else:
+                needs_scheduling.append(task)
 
-    # Add linked knowledge, units, and family members to all tasks
-    for task in overdue + upcoming + future + no_date:
+    # Add scheduled annual tasks to the upcoming list (they have scheduled_date instead of next_due_date)
+    for task in annual_tasks['scheduled']:
+        # Add a next_due_date field for sorting (use scheduled_date)
+        task['next_due_date'] = task['scheduled_date']
+        task['is_annual'] = True  # Mark as annual so template can show appropriate info
+        upcoming.append(task)
+
+    # Add past-due annual tasks to overdue list (scheduled but date has passed)
+    for task in annual_tasks['past_due']:
+        # Add a next_due_date field for sorting (use scheduled_date)
+        task['next_due_date'] = task['scheduled_date']
+        task['is_annual'] = True  # Mark as annual so template can show appropriate info
+        overdue.append(task)
+
+    # Sort upcoming tasks by due date
+    upcoming.sort(key=lambda x: x['next_due_date'])
+
+    # Get completed one-time tasks
+    completed = manager.get_completed_tasks()
+
+    # Add linked knowledge, units, and family members to all regular tasks
+    for task in overdue + upcoming + needs_scheduling + completed:
         task['linked_knowledge'] = manager.get_linked_knowledge_for_task(task['id'])
         task['units'] = manager.get_units_for_task(task['id'])
         task['family_members'] = manager.get_family_members_for_task(task['id'])
 
     return render_template('tasks.html',
+                         annual_tasks=annual_tasks,
                          overdue=overdue,
                          upcoming=upcoming,
-                         future=future,
-                         no_date=no_date)
+                         needs_scheduling=needs_scheduling,
+                         completed=completed)
 
 
 @app.route('/tasks/add', methods=['GET', 'POST'])
@@ -190,8 +185,15 @@ def add_task():
             if knowledge_id:  # Skip empty values
                 manager.link_knowledge_to_task(task_id, int(knowledge_id))
 
-        # Flash a success message
-        flash(f'Task "{title}" added successfully!', 'success')
+        # Check if user clicked "Mark as Done Now"
+        action = request.form.get('action', 'save')
+        if action == 'done_now':
+            # Immediately complete the task
+            manager.complete_task(task_id, notes=f"Completed on creation")
+            flash(f'Task "{title}" created and marked as complete!', 'success')
+        else:
+            # Flash a success message
+            flash(f'Task "{title}" added successfully!', 'success')
 
         # Redirect back to the task list
         return redirect(url_for('tasks'))
@@ -201,11 +203,125 @@ def add_task():
     units = manager.get_all_units()
     family_members = manager.get_all_family_members()
     knowledge_items = manager.get_all_knowledge()
+
+    # Enrich knowledge items with their linked units and family members
+    for item in knowledge_items:
+        item['units'] = manager.get_units_for_knowledge(item['id'])
+        item['family_members'] = manager.get_family_members_for_knowledge(item['id'])
+
     return render_template('add_task.html',
                          categories=categories,
                          units=units,
                          family_members=family_members,
                          knowledge_items=knowledge_items)
+
+
+@app.route('/tasks/<int:task_id>/edit', methods=['GET', 'POST'])
+def edit_task(task_id):
+    """
+    Edit an existing task.
+    GET: Show the form pre-populated with current task data
+    POST: Process the form and update the task
+    """
+    # Get the task
+    task = manager.get_task_by_id(task_id)
+
+    if not task:
+        flash('Task not found.', 'error')
+        return redirect(url_for('tasks'))
+
+    if request.method == 'POST':
+        # Extract form data
+        title = request.form.get('title')
+        description = request.form.get('description', '')
+        category_id = request.form.get('category_id')
+        unit_ids = request.form.getlist('unit_ids')
+        family_member_ids = request.form.getlist('family_member_ids')
+        recurrence = request.form.get('recurrence', 'one-time')
+        priority = request.form.get('priority', 'medium')
+        lead_time = int(request.form.get('lead_time_days', 7))
+        due_date_str = request.form.get('due_date')
+
+        # Convert IDs to int
+        category_id = int(category_id) if category_id else None
+        unit_ids = [int(uid) for uid in unit_ids if uid]
+        family_member_ids = [int(fid) for fid in family_member_ids if fid]
+
+        # Parse the due date
+        due_date = parse_date(due_date_str)
+
+        # Weather trigger checkbox
+        is_weather_triggered = request.form.get('is_weather_triggered') == 'on'
+        weather_condition = request.form.get('weather_condition') if is_weather_triggered else None
+
+        # Update the task in the database
+        success = manager.update_task(
+            task_id=task_id,
+            title=title,
+            description=description,
+            category_id=category_id,
+            unit_id=None,  # Using many-to-many relationship instead
+            family_member_id=None,  # Using many-to-many relationship instead
+            recurrence=recurrence,
+            lead_time_days=lead_time,
+            next_due_date=due_date,
+            priority=priority,
+            is_weather_triggered=is_weather_triggered,
+            weather_condition=weather_condition
+        )
+
+        if success:
+            # Remove all existing unit and family member links, then add new ones
+            # (Simpler than trying to diff what changed)
+            manager.unlink_all_units_from_task(task_id)
+            manager.unlink_all_family_members_from_task(task_id)
+            manager.unlink_all_knowledge_from_task(task_id)
+
+            # Link selected units and family members to the task
+            if unit_ids:
+                manager.link_units_to_task(task_id, unit_ids)
+            if family_member_ids:
+                manager.link_family_members_to_task(task_id, family_member_ids)
+
+            # Link selected knowledge items to the task
+            knowledge_item_ids = request.form.getlist('knowledge_items')
+            for knowledge_id in knowledge_item_ids:
+                if knowledge_id:  # Skip empty values
+                    manager.link_knowledge_to_task(task_id, int(knowledge_id))
+
+            # Flash a success message
+            flash(f'Task "{title}" updated successfully!', 'success')
+        else:
+            flash('Failed to update task.', 'error')
+
+        # Redirect back to the task list
+        return redirect(url_for('tasks'))
+
+    # GET request: show the form with current data
+    categories = manager.get_all_categories()
+    units = manager.get_all_units()
+    family_members = manager.get_all_family_members()
+    knowledge_items = manager.get_all_knowledge()
+
+    # Enrich knowledge items with their linked units and family members
+    for item in knowledge_items:
+        item['units'] = manager.get_units_for_knowledge(item['id'])
+        item['family_members'] = manager.get_family_members_for_knowledge(item['id'])
+
+    # Get currently linked units, family members, and knowledge
+    linked_units = manager.get_units_for_task(task_id)
+    linked_family_members = manager.get_family_members_for_task(task_id)
+    linked_knowledge = manager.get_linked_knowledge_for_task(task_id)
+
+    return render_template('edit_task.html',
+                         task=task,
+                         categories=categories,
+                         units=units,
+                         family_members=family_members,
+                         knowledge_items=knowledge_items,
+                         linked_units=linked_units,
+                         linked_family_members=linked_family_members,
+                         linked_knowledge=linked_knowledge)
 
 
 @app.route('/tasks/<int:task_id>/complete', methods=['POST'])
@@ -396,6 +512,7 @@ def add_knowledge():
         title = request.form.get('title')
         content = request.form.get('content', '')
         category_id = request.form.get('category_id')
+        parent_id = request.form.get('parent_id')
         unit_ids = request.form.getlist('unit_ids')
         family_member_ids = request.form.getlist('family_member_ids')
         location = request.form.get('location', '')
@@ -403,6 +520,7 @@ def add_knowledge():
 
         # Convert IDs to int
         category_id = int(category_id) if category_id else None
+        parent_id = int(parent_id) if parent_id else None
         unit_ids = [int(uid) for uid in unit_ids if uid]
         family_member_ids = [int(fid) for fid in family_member_ids if fid]
 
@@ -414,6 +532,7 @@ def add_knowledge():
             title=title,
             content=content,
             category_id=category_id,
+            parent_id=parent_id,
             unit_id=None,  # Using many-to-many relationship instead
             family_member_id=None,  # Using many-to-many relationship instead
             location=location,
@@ -433,10 +552,18 @@ def add_knowledge():
     categories = manager.get_all_categories()
     units = manager.get_all_units()
     family_members = manager.get_all_family_members()
+    knowledge_items = manager.get_all_knowledge()  # For parent selection
+
+    # Add units and family members to each knowledge item for better display in dropdown
+    for item in knowledge_items:
+        item['units'] = manager.get_units_for_knowledge(item['id'])
+        item['family_members'] = manager.get_family_members_for_knowledge(item['id'])
+
     return render_template('add_knowledge.html',
                          categories=categories,
                          units=units,
-                         family_members=family_members)
+                         family_members=family_members,
+                         knowledge_items=knowledge_items)
 
 
 @app.route('/knowledge/<int:knowledge_id>')
@@ -450,7 +577,89 @@ def knowledge_detail(knowledge_id):
         flash('Knowledge item not found.', 'error')
         return redirect(url_for('knowledge'))
 
-    return render_template('knowledge_detail.html', item=item)
+    # Get parent item if exists
+    parent = None
+    if item.get('parent_id'):
+        parent = manager.get_knowledge_by_id(item['parent_id'])
+
+    # Get child items
+    children = manager.get_child_knowledge_items(knowledge_id)
+
+    return render_template('knowledge_detail.html', item=item, parent=parent, children=children)
+
+
+@app.route('/knowledge/<int:knowledge_id>/edit', methods=['GET', 'POST'])
+def edit_knowledge(knowledge_id):
+    """Edit a knowledge item."""
+    if request.method == 'POST':
+        # Extract form data
+        title = request.form.get('title')
+        content = request.form.get('content', '')
+        category_id = request.form.get('category_id')
+        parent_id = request.form.get('parent_id')
+        unit_ids = request.form.getlist('unit_ids')
+        family_member_ids = request.form.getlist('family_member_ids')
+        location = request.form.get('location', '')
+        tags_str = request.form.get('tags', '')
+
+        # Convert IDs to int
+        category_id = int(category_id) if category_id else None
+        parent_id = int(parent_id) if parent_id else None
+        unit_ids = [int(uid) for uid in unit_ids if uid]
+        family_member_ids = [int(fid) for fid in family_member_ids if fid]
+
+        # Parse tags (comma-separated)
+        tags = [tag.strip() for tag in tags_str.split(',') if tag.strip()]
+
+        # Update the knowledge item
+        if manager.update_knowledge(
+            knowledge_id=knowledge_id,
+            title=title,
+            content=content,
+            category_id=category_id,
+            parent_id=parent_id,
+            location=location,
+            tags=tags
+        ):
+            # Update many-to-many relationships
+            if unit_ids:
+                manager.link_units_to_knowledge(knowledge_id, unit_ids)
+            if family_member_ids:
+                manager.link_family_members_to_knowledge(knowledge_id, family_member_ids)
+
+            flash(f'Knowledge item "{title}" updated successfully!', 'success')
+        else:
+            flash('Knowledge item not found.', 'error')
+
+        return redirect(url_for('knowledge'))
+
+    # GET request - show edit form
+    item = manager.get_knowledge_by_id(knowledge_id)
+    if not item:
+        flash('Knowledge item not found.', 'error')
+        return redirect(url_for('knowledge'))
+
+    # Get units and family members for the knowledge item
+    item['units'] = manager.get_units_for_knowledge(knowledge_id)
+    item['family_members'] = manager.get_family_members_for_knowledge(knowledge_id)
+
+    # Get all categories, units, and family members for the form
+    categories = manager.get_all_categories()
+    units = manager.get_all_units()
+    family_members = manager.get_all_family_members()
+    knowledge_items = manager.get_all_knowledge()  # For parent selection
+
+    # Add units and family members to each knowledge item for better display in dropdown
+    for knowledge_item in knowledge_items:
+        knowledge_item['units'] = manager.get_units_for_knowledge(knowledge_item['id'])
+        knowledge_item['family_members'] = manager.get_family_members_for_knowledge(knowledge_item['id'])
+
+    return render_template('edit_knowledge.html',
+                          item=item,
+                          categories=categories,
+                          units=units,
+                          family_members=family_members,
+                          knowledge_items=knowledge_items)
 
 
 @app.route('/knowledge/<int:knowledge_id>/delete', methods=['POST'])
@@ -562,6 +771,34 @@ def add_category():
     return redirect(url_for('categories'))
 
 
+@app.route('/categories/<int:category_id>/edit', methods=['GET', 'POST'])
+def edit_category(category_id):
+    """Edit a category."""
+    if request.method == 'POST':
+        name = request.form.get('name')
+        cat_type = request.form.get('type', 'both')
+
+        manager.update_category(category_id, name, cat_type)
+        flash(f'Category "{name}" updated successfully!', 'success')
+        return redirect(url_for('categories'))
+
+    # GET request: show the form
+    category = manager.get_category_by_id(category_id)
+    if not category:
+        flash('Category not found', 'error')
+        return redirect(url_for('categories'))
+
+    return render_template('edit_category.html', category=category)
+
+
+@app.route('/categories/<int:category_id>/delete', methods=['POST'])
+def delete_category(category_id):
+    """Delete a category."""
+    manager.delete_category(category_id)
+    flash('Category deleted successfully!', 'success')
+    return redirect(url_for('categories'))
+
+
 # ===== UNIT MANAGEMENT ROUTES =====
 
 @app.route('/units')
@@ -582,6 +819,30 @@ def add_unit():
 
     flash(f'Unit "{name}" added successfully!', 'success')
     return redirect(url_for('manage_units'))
+
+
+@app.route('/units/<int:unit_id>/edit', methods=['GET', 'POST'])
+def edit_unit(unit_id):
+    """Edit a property unit."""
+    if request.method == 'POST':
+        name = request.form.get('name')
+        address = request.form.get('address', '')
+        notes = request.form.get('notes', '')
+
+        if manager.update_unit(unit_id, name, address, notes):
+            flash(f'Unit "{name}" updated successfully!', 'success')
+        else:
+            flash('Unit not found.', 'error')
+
+        return redirect(url_for('manage_units'))
+
+    # GET request - show edit form
+    unit = manager.get_unit_by_id(unit_id)
+    if not unit:
+        flash('Unit not found.', 'error')
+        return redirect(url_for('manage_units'))
+
+    return render_template('edit_unit.html', unit=unit)
 
 
 @app.route('/units/<int:unit_id>/delete', methods=['POST'])
@@ -615,6 +876,30 @@ def add_family_member():
 
     flash(f'Family member "{name}" added successfully!', 'success')
     return redirect(url_for('manage_family_members'))
+
+
+@app.route('/family-members/<int:member_id>/edit', methods=['GET', 'POST'])
+def edit_family_member(member_id):
+    """Edit a family member."""
+    if request.method == 'POST':
+        name = request.form.get('name')
+        relationship = request.form.get('relationship', '')
+        notes = request.form.get('notes', '')
+
+        if manager.update_family_member(member_id, name, relationship, notes):
+            flash(f'Family member "{name}" updated successfully!', 'success')
+        else:
+            flash('Family member not found.', 'error')
+
+        return redirect(url_for('manage_family_members'))
+
+    # GET request - show edit form
+    member = manager.get_family_member_by_id(member_id)
+    if not member:
+        flash('Family member not found.', 'error')
+        return redirect(url_for('manage_family_members'))
+
+    return render_template('edit_family_member.html', member=member)
 
 
 @app.route('/family-members/<int:member_id>/delete', methods=['POST'])

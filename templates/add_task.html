@@ -94,7 +94,12 @@
                 <label for="knowledge_items" class="form-label">Linked Knowledge</label>
                 <select id="knowledge_items" name="knowledge_items" class="form-input" multiple size="5">
                     {% for item in knowledge_items %}
-                        <option value="{{ item.id }}">{{ item.title }}</option>
+                        <option value="{{ item.id }}">
+                            {{ item.title }}
+                            {% if item.category_name or item.units or item.family_members or item.location %}
+                                ({% if item.category_name %}{{ item.category_name }}{% endif %}{% if item.units %}{% if item.category_name %}, {% endif %}{% for unit in item.units %}🏢 {{ unit.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if item.family_members %}{% if item.category_name or item.units %}, {% endif %}{% for member in item.family_members %}👤 {{ member.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if item.location %}{% if item.category_name or item.units or item.family_members %}, {% endif %}📍 {{ item.location }}{% endif %})
+                            {% endif %}
+                        </option>
                     {% endfor %}
                 </select>
                 <small class="form-help">
@@ -192,7 +197,8 @@
 
             <!-- Form Actions -->
             <div class="form-actions">
-                <button type="submit" class="btn btn-primary">✓ Create Task</button>
+                <button type="submit" name="action" value="save" class="btn btn-primary">💾 Save Task</button>
+                <button type="submit" name="action" value="done_now" class="btn btn-success">✓ Mark as Done Now</button>
                 <a href="{{ url_for('tasks') }}" class="btn btn-secondary">Cancel</a>
             </div>
         </form>

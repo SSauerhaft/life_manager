@@ -68,9 +68,12 @@
                     {% if member.notes %}
                         <div class="category-type" style="margin-top: 0.5rem; font-size: 0.8rem;">{{ member.notes }}</div>
                     {% endif %}
-                    <form action="{{ url_for('delete_family_member', member_id=member.id) }}" method="POST" style="margin-top: 0.5rem;" onsubmit="return confirmDelete('{{ member.name }}')">
-                        <button type="submit" class="btn btn-sm btn-danger">🗑️ Delete</button>
-                    </form>
+                    <div style="margin-top: 0.5rem;">
+                        <a href="{{ url_for('edit_family_member', member_id=member.id) }}" class="btn btn-sm btn-secondary">✏️ Edit</a>
+                        <form action="{{ url_for('delete_family_member', member_id=member.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ member.name }}')">
+                            <button type="submit" class="btn btn-sm btn-danger">🗑️ Delete</button>
+                        </form>
+                    </div>
                 </div>
                 {% endfor %}
             </div>

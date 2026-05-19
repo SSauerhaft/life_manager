@@ -56,6 +56,7 @@ CREATE TABLE IF NOT EXISTS knowledge_items (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     title TEXT NOT NULL,
     category_id INTEGER,
+    parent_id INTEGER,  -- For parent-child relationships (e.g., "Refrigerator" -> "Water Filter")
     unit_id INTEGER,  -- For property-specific knowledge (e.g., "Unit 1 Water Filter Type")
     family_member_id INTEGER,  -- For person-specific knowledge (e.g., "John's Allergies")
     content TEXT,
@@ -64,6 +65,7 @@ CREATE TABLE IF NOT EXISTS knowledge_items (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (category_id) REFERENCES categories(id),
+    FOREIGN KEY (parent_id) REFERENCES knowledge_items(id),
     FOREIGN KEY (unit_id) REFERENCES units(id),
     FOREIGN KEY (family_member_id) REFERENCES family_members(id)
 );

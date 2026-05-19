@@ -30,6 +30,28 @@
         <div class="detail-section">
             <h3>Details</h3>
             <table class="detail-table">
+                {% if parent %}
+                <tr>
+                    <th>⬆️ Parent Item:</th>
+                    <td>
+                        <a href="{{ url_for('knowledge_detail', knowledge_id=parent.id) }}" class="knowledge-link">
+                            {{ parent.title }}
+                        </a>
+                    </td>
+                </tr>
+                {% endif %}
+                {% if children %}
+                <tr>
+                    <th>⬇️ Child Items:</th>
+                    <td>
+                        {% for child in children %}
+                            <a href="{{ url_for('knowledge_detail', knowledge_id=child.id) }}" class="knowledge-link">
+                                {{ child.title }}
+                            </a>{% if not loop.last %}, {% endif %}
+                        {% endfor %}
+                    </td>
+                </tr>
+                {% endif %}
                 {% if item.location %}
                 <tr>
                     <th>📍 Location:</th>

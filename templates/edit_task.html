@@ -1,0 +1,240 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Task - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Form for editing an existing task -->
+
+<div class="page-header">
+    <h1>Edit Task</h1>
+    <a href="{{ url_for('tasks') }}" class="btn btn-secondary">← Back to Tasks</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('edit_task', task_id=task.id) }}" method="POST" class="form">
+            <!-- Task Title (Required) -->
+            <div class="form-group">
+                <label for="title" class="form-label">Task Title *</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    class="form-input"
+                    value="{{ task.title }}"
+                    required
+                    autocomplete="off"
+                >
+                <small class="form-help">Give your task a clear, descriptive name</small>
+            </div>
+
+            <!-- Task Description (Optional) -->
+            <div class="form-group">
+                <label for="description" class="form-label">Description</label>
+                <textarea
+                    id="description"
+                    name="description"
+                    class="form-input"
+                    rows="3"
+                >{{ task.description or '' }}</textarea>
+                <small class="form-help">Add any additional details or instructions</small>
+            </div>
+
+            <!-- Category Selection -->
+            <div class="form-group">
+                <label for="category_id" class="form-label">Category</label>
+                <select id="category_id" name="category_id" class="form-input">
+                    <option value="">No Category</option>
+                    {% for category in categories %}
+                        <!-- Only show categories that support tasks -->
+                        {% if category.type in ['task', 'both'] %}
+                            <option value="{{ category.id }}" {% if task.category_id == category.id %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Organize your task by category.
+                    <a href="{{ url_for('categories') }}" class="link">Manage categories</a>
+                </small>
+            </div>
+
+            <!-- Unit Selection (for property-related tasks) -->
+            <div class="form-group">
+                <label for="unit_ids" class="form-label">Property Units</label>
+                <select id="unit_ids" name="unit_ids" class="form-input" multiple size="5">
+                    {% for unit in units %}
+                        <option value="{{ unit.id }}"
+                            {% for linked_unit in linked_units %}
+                                {% if linked_unit.id == unit.id %}selected{% endif %}
+                            {% endfor %}>
+                            {{ unit.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Select one or more units (hold Ctrl/Cmd to select multiple).
+                    For property-related tasks (HVAC, sprinkler, etc.).
+                    <a href="{{ url_for('manage_units') }}" class="link">Manage units</a>
+                </small>
+            </div>
+
+            <!-- Family Member Selection (for personal/health tasks) -->
+            <div class="form-group">
+                <label for="family_member_ids" class="form-label">Family Members</label>
+                <select id="family_member_ids" name="family_member_ids" class="form-input" multiple size="5">
+                    {% for member in family_members %}
+                        <option value="{{ member.id }}"
+                            {% for linked_member in linked_family_members %}
+                                {% if linked_member.id == member.id %}selected{% endif %}
+                            {% endfor %}>
+                            {{ member.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Select one or more family members (hold Ctrl/Cmd to select multiple).
+                    For personal/health tasks (checkups, prescriptions, etc.).
+                    <a href="{{ url_for('manage_family_members') }}" class="link">Manage family members</a>
+                </small>
+            </div>
+
+            <!-- Linked Knowledge Items (Reference Information) -->
+            <div class="form-group">
+                <label for="knowledge_items" class="form-label">Linked Knowledge</label>
+                <select id="knowledge_items" name="knowledge_items" class="form-input" multiple size="5">
+                    {% for item in knowledge_items %}
+                        <option value="{{ item.id }}"
+                            {% for linked_item in linked_knowledge %}
+                                {% if linked_item.id == item.id %}selected{% endif %}
+                            {% endfor %}>
+                            {{ item.title }}
+                            {% if item.category_name or item.units or item.family_members or item.location %}
+                                ({% if item.category_name %}{{ item.category_name }}{% endif %}{% if item.units %}{% if item.category_name %}, {% endif %}{% for unit in item.units %}🏢 {{ unit.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if item.family_members %}{% if item.category_name or item.units %}, {% endif %}{% for member in item.family_members %}👤 {{ member.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if item.location %}{% if item.category_name or item.units or item.family_members %}, {% endif %}📍 {{ item.location }}{% endif %})
+                            {% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Link reference information to this task (hold Ctrl/Cmd to select multiple).
+                    Example: Link "Unit 3A Filter Specs" to "Change Water Filter - Unit 3A".
+                    <a href="{{ url_for('knowledge') }}" class="link">Manage knowledge</a>
+                </small>
+            </div>
+
+            <!-- Recurrence Pattern -->
+            <div class="form-group">
+                <label for="recurrence" class="form-label">Recurrence</label>
+                <select id="recurrence" name="recurrence" class="form-input">
+                    <option value="one-time" {% if task.recurrence_rule == 'one-time' %}selected{% endif %}>One-time (no repeat)</option>
+                    <option value="weekly" {% if task.recurrence_rule == 'weekly' %}selected{% endif %}>Weekly</option>
+                    <option value="monthly" {% if task.recurrence_rule == 'monthly' %}selected{% endif %}>Monthly</option>
+                    <option value="quarterly" {% if task.recurrence_rule == 'quarterly' %}selected{% endif %}>Every 3 Months</option>
+                    <option value="every_6_months" {% if task.recurrence_rule == 'every_6_months' %}selected{% endif %}>Every 6 Months</option>
+                    <option value="yearly" {% if task.recurrence_rule == 'yearly' %}selected{% endif %}>Yearly</option>
+                </select>
+                <small class="form-help">
+                    For recurring tasks, the next due date will be calculated automatically after completion
+                </small>
+            </div>
+
+            <!-- Due Date -->
+            <div class="form-group">
+                <label for="due_date" class="form-label">Due Date</label>
+                <input
+                    type="date"
+                    id="due_date"
+                    name="due_date"
+                    class="form-input"
+                    value="{{ task.next_due_date or '' }}"
+                >
+                <small class="form-help">When should this task be completed?</small>
+            </div>
+
+            <!-- Priority Level -->
+            <div class="form-group">
+                <label for="priority" class="form-label">Priority</label>
+                <select id="priority" name="priority" class="form-input">
+                    <option value="low" {% if task.priority == 'low' %}selected{% endif %}>Low</option>
+                    <option value="medium" {% if task.priority == 'medium' %}selected{% endif %}>Medium</option>
+                    <option value="high" {% if task.priority == 'high' %}selected{% endif %}>High</option>
+                    <option value="critical" {% if task.priority == 'critical' %}selected{% endif %}>Critical</option>
+                </select>
+                <small class="form-help">Higher priority tasks appear first in lists</small>
+            </div>
+
+            <!-- Lead Time (Reminder Window) -->
+            <div class="form-group">
+                <label for="lead_time_days" class="form-label">Reminder Lead Time (days)</label>
+                <input
+                    type="number"
+                    id="lead_time_days"
+                    name="lead_time_days"
+                    class="form-input"
+                    value="{{ task.lead_time_days or 7 }}"
+                    min="0"
+                    max="365"
+                >
+                <small class="form-help">
+                    How many days before the due date should you be reminded? Default: 7 days
+                </small>
+            </div>
+
+            <!-- Weather Triggered Task (Advanced Feature) -->
+            <div class="form-group">
+                <div class="form-checkbox">
+                    <input
+                        type="checkbox"
+                        id="is_weather_triggered"
+                        name="is_weather_triggered"
+                        {% if task.is_weather_triggered %}checked{% endif %}
+                        onchange="toggleWeatherCondition()"
+                    >
+                    <label for="is_weather_triggered">Weather-triggered task</label>
+                </div>
+                <small class="form-help">
+                    Tasks triggered by weather conditions (e.g., winterize pipes when freezing)
+                </small>
+            </div>
+
+            <!-- Weather Condition (Only shown if weather-triggered is checked) -->
+            <div class="form-group" id="weatherConditionGroup" style="display: {% if task.is_weather_triggered %}block{% else %}none{% endif %};">
+                <label for="weather_condition" class="form-label">Weather Condition</label>
+                <select id="weather_condition" name="weather_condition" class="form-input">
+                    <option value="">Select condition</option>
+                    <option value="freeze" {% if task.weather_condition == 'freeze' %}selected{% endif %}>Freeze Warning</option>
+                    <option value="heat" {% if task.weather_condition == 'heat' %}selected{% endif %}>Heat Warning</option>
+                    <option value="storm" {% if task.weather_condition == 'storm' %}selected{% endif %}>Storm Warning</option>
+                    <option value="snow" {% if task.weather_condition == 'snow' %}selected{% endif %}>Snow</option>
+                    <option value="rain" {% if task.weather_condition == 'rain' %}selected{% endif %}>Heavy Rain</option>
+                </select>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">✓ Save Changes</button>
+                <a href="{{ url_for('tasks') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // Show/hide weather condition dropdown based on checkbox
+    function toggleWeatherCondition() {
+        const checkbox = document.getElementById('is_weather_triggered');
+        const group = document.getElementById('weatherConditionGroup');
+
+        if (checkbox.checked) {
+            group.style.display = 'block';
+        } else {
+            group.style.display = 'none';
+            document.getElementById('weather_condition').value = '';
+        }
+    }
+</script>
+{% endblock %}

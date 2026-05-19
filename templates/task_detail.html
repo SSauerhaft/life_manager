@@ -75,6 +75,7 @@
             <form action="{{ url_for('complete_task', task_id=task.id) }}" method="POST" style="display: inline;">
                 <button type="submit" class="btn btn-success">✓ Mark as Complete</button>
             </form>
+            <a href="{{ url_for('edit_task', task_id=task.id) }}" class="btn btn-primary">✏️ Edit Task</a>
             <form action="{{ url_for('delete_task', task_id=task.id) }}" method="POST" style="display: inline;" onsubmit="return confirmDelete('{{ task.title }}')">
                 <button type="submit" class="btn btn-danger">🗑️ Delete Task</button>
             </form>

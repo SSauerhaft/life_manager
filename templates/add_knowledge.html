@@ -62,6 +62,25 @@
                 </small>
             </div>
 
+            <!-- Parent Item Selection (for hierarchical knowledge) -->
+            <div class="form-group">
+                <label for="parent_id" class="form-label">Parent Item</label>
+                <select id="parent_id" name="parent_id" class="form-input">
+                    <option value="">No Parent (Top Level)</option>
+                    {% for item in knowledge_items %}
+                        <option value="{{ item.id }}">
+                            {{ item.title }}
+                            {% if item.units or item.family_members or item.location %}
+                                ({% if item.units %}{% for unit in item.units %}🏢 {{ unit.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if item.family_members %}{% if item.units %}, {% endif %}{% for member in item.family_members %}👤 {{ member.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if item.location %}{% if item.units or item.family_members %}, {% endif %}📍 {{ item.location }}{% endif %})
+                            {% endif %}
+                        </option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Optional: Link this as a child item (e.g., "Refrigerator" → "Water Filter for Refrigerator")
+                </small>
+            </div>
+
             <!-- Unit Selection (for property-specific knowledge) -->
             <div class="form-group">
                 <label for="unit_ids" class="form-label">Property Units</label>

@@ -27,9 +27,10 @@
             </p>
         {% endif %}
         {% if last_notes %}
-            <div class="task-reminder" style="margin-top: 1rem;">
-                💡 {{ last_notes }}
-            </div>
+            <details class="last-year-notes" style="margin-top: 1rem;">
+                <summary class="notes-toggle">📋 See task history</summary>
+                <div class="notes-content">{{ last_notes }}</div>
+            </details>
         {% endif %}
     </div>
 </div>

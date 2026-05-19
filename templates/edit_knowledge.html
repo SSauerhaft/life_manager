@@ -1,0 +1,166 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Knowledge - Life Manager{% endblock %}
+
+{% block content %}
+<!-- Form for editing a knowledge base item -->
+
+<div class="page-header">
+    <h1>Edit Knowledge Item</h1>
+    <a href="{{ url_for('knowledge') }}" class="btn btn-secondary">← Back to Knowledge Base</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <form action="{{ url_for('edit_knowledge', knowledge_id=item.id) }}" method="POST" class="form">
+            <!-- Title (Required) -->
+            <div class="form-group">
+                <label for="title" class="form-label">Title *</label>
+                <input
+                    type="text"
+                    id="title"
+                    name="title"
+                    class="form-input"
+                    value="{{ item.title }}"
+                    required
+                    autocomplete="off"
+                >
+                <small class="form-help">A short, descriptive title for quick reference</small>
+            </div>
+
+            <!-- Content (Required) -->
+            <div class="form-group">
+                <label for="content" class="form-label">Content *</label>
+                <textarea
+                    id="content"
+                    name="content"
+                    class="form-input"
+                    rows="6"
+                    required
+                >{{ item.content }}</textarea>
+                <small class="form-help">
+                    Store any information you need to remember: part numbers, specs, instructions, etc.
+                </small>
+            </div>
+
+            <!-- Category Selection -->
+            <div class="form-group">
+                <label for="category_id" class="form-label">Category</label>
+                <select id="category_id" name="category_id" class="form-input">
+                    <option value="">No Category</option>
+                    {% for category in categories %}
+                        <!-- Only show categories that support knowledge items -->
+                        {% if category.type in ['knowledge', 'both'] %}
+                            <option value="{{ category.id }}" {% if item.category_id == category.id %}selected{% endif %}>
+                                {{ category.name }}
+                            </option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Organize your knowledge items by category.
+                    <a href="{{ url_for('categories') }}" class="link">Manage categories</a>
+                </small>
+            </div>
+
+            <!-- Parent Item Selection (for hierarchical knowledge) -->
+            <div class="form-group">
+                <label for="parent_id" class="form-label">Parent Item</label>
+                <select id="parent_id" name="parent_id" class="form-input">
+                    <option value="">No Parent (Top Level)</option>
+                    {% for knowledge_item in knowledge_items %}
+                        {% if knowledge_item.id != item.id %}
+                            <option value="{{ knowledge_item.id }}" {% if item.parent_id == knowledge_item.id %}selected{% endif %}>
+                                {{ knowledge_item.title }}
+                                {% if knowledge_item.units or knowledge_item.family_members or knowledge_item.location %}
+                                    ({% if knowledge_item.units %}{% for unit in knowledge_item.units %}🏢 {{ unit.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if knowledge_item.family_members %}{% if knowledge_item.units %}, {% endif %}{% for member in knowledge_item.family_members %}👤 {{ member.name }}{% if not loop.last %}, {% endif %}{% endfor %}{% endif %}{% if knowledge_item.location %}{% if knowledge_item.units or knowledge_item.family_members %}, {% endif %}📍 {{ knowledge_item.location }}{% endif %})
+                                {% endif %}
+                            </option>
+                        {% endif %}
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Optional: Link this as a child item (e.g., "Refrigerator" → "Water Filter for Refrigerator")
+                </small>
+            </div>
+
+            <!-- Unit Selection (for property-specific knowledge) -->
+            <div class="form-group">
+                <label for="unit_ids" class="form-label">Property Units</label>
+                <select id="unit_ids" name="unit_ids" class="form-input" multiple size="5">
+                    {% for unit in units %}
+                        <option value="{{ unit.id }}"
+                            {% for linked_unit in item.units %}
+                                {% if linked_unit.id == unit.id %}selected{% endif %}
+                            {% endfor %}>
+                            {{ unit.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Select one or more units (hold Ctrl/Cmd to select multiple).
+                    For unit-specific knowledge (e.g., "Unit 1 Water Filter Type").
+                    <a href="{{ url_for('manage_units') }}" class="link">Manage units</a>
+                </small>
+            </div>
+
+            <!-- Family Member Selection (for person-specific knowledge) -->
+            <div class="form-group">
+                <label for="family_member_ids" class="form-label">Family Members</label>
+                <select id="family_member_ids" name="family_member_ids" class="form-input" multiple size="5">
+                    {% for member in family_members %}
+                        <option value="{{ member.id }}"
+                            {% for linked_member in item.family_members %}
+                                {% if linked_member.id == member.id %}selected{% endif %}
+                            {% endfor %}>
+                            {{ member.name }}
+                        </option>
+                    {% endfor %}
+                </select>
+                <small class="form-help">
+                    Select one or more family members (hold Ctrl/Cmd to select multiple).
+                    For person-specific knowledge (e.g., "John's Allergies", "Sarah's Doctor Info").
+                    <a href="{{ url_for('manage_family_members') }}" class="link">Manage family members</a>
+                </small>
+            </div>
+
+            <!-- Location -->
+            <div class="form-group">
+                <label for="location" class="form-label">Location</label>
+                <input
+                    type="text"
+                    id="location"
+                    name="location"
+                    class="form-input"
+                    value="{{ item.location or '' }}"
+                    autocomplete="off"
+                >
+                <small class="form-help">Where in your home/life does this apply?</small>
+            </div>
+
+            <!-- Tags (Comma-separated) -->
+            <div class="form-group">
+                <label for="tags" class="form-label">Tags</label>
+                <input
+                    type="text"
+                    id="tags"
+                    name="tags"
+                    class="form-input"
+                    value="{{ item.tags or '' }}"
+                    autocomplete="off"
+                >
+                <small class="form-help">
+                    Comma-separated tags for easier searching (e.g., "lightbulb, LED, 60W")
+                </small>
+            </div>
+
+            <!-- Form Actions -->
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">✓ Save Changes</button>
+                <a href="{{ url_for('knowledge') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+{% endblock %}

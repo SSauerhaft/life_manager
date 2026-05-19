@@ -49,20 +49,23 @@
                                 <br>📅 Last done: <strong>{{ task.last_completed_date }}</strong>
                             {% endif %}
                             {% if task.eligible_after %}
-                                <br>✅ Eligible after: <strong>{{ task.eligible_after }}</strong> (365 days from last)
+                                <br>✅ <strong>Eligible after: {{ task.eligible_after }}</strong> <span class="text-muted">(365 days from last)</span>
                             {% endif %}
                         </div>
                         {% if task.description %}
                             <div class="task-description">{{ task.description }}</div>
                         {% endif %}
                         {% if task.last_notes %}
-                            <div class="task-reminder">💡 {{ task.last_notes }}</div>
+                            <details class="last-year-notes">
+                                <summary class="notes-toggle">📋 See task history</summary>
+                                <div class="notes-content">{{ task.last_notes }}</div>
+                            </details>
                         {% endif %}
                         {% if task.linked_knowledge %}
                             <div class="linked-knowledge">
                                 <strong>📚 Reference:</strong>
                                 {% for item in task.linked_knowledge %}
-                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                    <a href="{{ url_for('knowledge_detail', knowledge_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
                                 {% endfor %}
                             </div>
                         {% endif %}
@@ -98,7 +101,7 @@
                             <div class="linked-knowledge">
                                 <strong>📚 Reference:</strong>
                                 {% for item in task.linked_knowledge %}
-                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                    <a href="{{ url_for('knowledge_detail', knowledge_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
                                 {% endfor %}
                             </div>
                         {% endif %}
@@ -137,7 +140,7 @@
                             <div class="linked-knowledge">
                                 <strong>📚 Reference:</strong>
                                 {% for item in task.linked_knowledge %}
-                                    <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                    <a href="{{ url_for('knowledge_detail', knowledge_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
                                 {% endfor %}
                             </div>
                         {% endif %}
@@ -180,7 +183,7 @@
                         <div class="linked-knowledge">
                             <strong>📚 Reference:</strong>
                             {% for item in task.linked_knowledge %}
-                                <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                <a href="{{ url_for('knowledge_detail', knowledge_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
                             {% endfor %}
                         </div>
                     {% endif %}
@@ -226,7 +229,7 @@
                         <div class="linked-knowledge">
                             <strong>📚 Reference:</strong>
                             {% for item in task.linked_knowledge %}
-                                <a href="{{ url_for('view_knowledge', item_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
+                                <a href="{{ url_for('knowledge_detail', knowledge_id=item.id) }}" class="knowledge-link">{{ item.title }}</a>{% if not loop.last %}, {% endif %}
                             {% endfor %}
                         </div>
                     {% endif %}

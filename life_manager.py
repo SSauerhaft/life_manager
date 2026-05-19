@@ -164,7 +164,75 @@ class LifeManager:
                 months = int(parts[1])
                 return from_date + relativedelta(months=months)
         return None
-    
+
+    def update_task(
+        self,
+        task_id: int,
+        title: str,
+        description: str = "",
+        category_id: Optional[int] = None,
+        unit_id: Optional[int] = None,
+        family_member_id: Optional[int] = None,
+        recurrence: str = "one-time",
+        lead_time_days: int = 7,
+        next_due_date: Optional[datetime] = None,
+        priority: str = "medium",
+        is_weather_triggered: bool = False,
+        weather_condition: Optional[str] = None
+    ) -> bool:
+        """
+        Update an existing task's details.
+        Returns True if updated, False if task not found.
+        """
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+
+        due_date_str = next_due_date.strftime('%Y-%m-%d') if next_due_date else None
+
+        cursor.execute("""
+            UPDATE tasks
+            SET title = ?, description = ?, category_id = ?, unit_id = ?, family_member_id = ?,
+                recurrence_rule = ?, lead_time_days = ?, next_due_date = ?, priority = ?,
+                is_weather_triggered = ?, weather_condition = ?
+            WHERE id = ?
+        """, (title, description, category_id, unit_id, family_member_id,
+              recurrence, lead_time_days, due_date_str, priority,
+              is_weather_triggered, weather_condition, task_id))
+
+        updated = cursor.rowcount > 0
+        conn.commit()
+        conn.close()
+        return updated
+
+    def get_completed_tasks(self) -> List[Dict[str, Any]]:
+        """
+        Get all completed one-time tasks.
+        These are tasks with recurrence_rule='one-time', next_due_date IS NULL,
+        and last_completed_date IS NOT NULL.
+        Returns list of completed tasks with enriched metadata.
+        """
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT t.*, c.name as category_name,
+                   u.name as unit_name,
+                   fm.name as family_member_name
+            FROM tasks t
+            LEFT JOIN categories c ON t.category_id = c.id
+            LEFT JOIN units u ON t.unit_id = u.id
+            LEFT JOIN family_members fm ON t.family_member_id = fm.id
+            WHERE t.recurrence_rule = 'one-time'
+            AND t.next_due_date IS NULL
+            AND t.last_completed_date IS NOT NULL
+            ORDER BY t.last_completed_date DESC
+        """)
+
+        tasks = [dict(row) for row in cursor.fetchall()]
+        conn.close()
+        return tasks
+
     def get_upcoming_tasks(self, days_ahead: int = 30) -> List[Dict[str, Any]]:
         """Get tasks due within the specified number of days."""
         conn = sqlite3.connect(self.db_path)
@@ -224,6 +292,7 @@ class LifeManager:
         title: str,
         content: str,
         category_id: Optional[int] = None,
+        parent_id: Optional[int] = None,
         unit_id: Optional[int] = None,
         family_member_id: Optional[int] = None,
         location: Optional[str] = None,
@@ -236,6 +305,7 @@ class LifeManager:
             title: Title of the knowledge item
             content: Main content/details
             category_id: Optional category for organization
+            parent_id: Optional parent knowledge item (e.g., "Refrigerator" -> "Water Filter")
             unit_id: Optional unit assignment (e.g., "Unit 1 Water Filter Type")
             family_member_id: Optional family member (e.g., "John's Allergies")
             location: Physical location reference
@@ -250,15 +320,45 @@ class LifeManager:
         tags_str = ",".join(tags) if tags else ""
 
         cursor.execute("""
-            INSERT INTO knowledge_items (title, content, category_id, unit_id, family_member_id, location, tags)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        """, (title, content, category_id, unit_id, family_member_id, location, tags_str))
+            INSERT INTO knowledge_items (title, content, category_id, parent_id, unit_id, family_member_id, location, tags)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+        """, (title, content, category_id, parent_id, unit_id, family_member_id, location, tags_str))
 
         knowledge_id = cursor.lastrowid
         conn.commit()
         conn.close()
         return knowledge_id
-    
+
+    def update_knowledge(
+        self,
+        knowledge_id: int,
+        title: str,
+        content: str,
+        category_id: Optional[int] = None,
+        parent_id: Optional[int] = None,
+        location: Optional[str] = None,
+        tags: Optional[List[str]] = None
+    ) -> bool:
+        """
+        Update a knowledge item's details.
+        Returns True if updated, False if not found.
+        """
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+
+        tags_str = ",".join(tags) if tags else ""
+
+        cursor.execute("""
+            UPDATE knowledge_items
+            SET title = ?, content = ?, category_id = ?, parent_id = ?, location = ?, tags = ?
+            WHERE id = ?
+        """, (title, content, category_id, parent_id, location, tags_str, knowledge_id))
+
+        updated = cursor.rowcount > 0
+        conn.commit()
+        conn.close()
+        return updated
+
     def search_knowledge(self, query: str) -> List[Dict[str, Any]]:
         """Search knowledge base by title, content, location, or tags."""
         conn = sqlite3.connect(self.db_path)
@@ -460,6 +560,26 @@ class LifeManager:
         item = cursor.fetchone()
         conn.close()
         return dict(item) if item else None
+
+    def get_child_knowledge_items(self, parent_id: int) -> List[Dict[str, Any]]:
+        """
+        Get all child knowledge items for a given parent.
+        Returns list of child items.
+        """
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            SELECT id, title
+            FROM knowledge_items
+            WHERE parent_id = ?
+            ORDER BY title ASC
+        """, (parent_id,))
+
+        children = [dict(row) for row in cursor.fetchall()]
+        conn.close()
+        return children
 
     def get_all_expenses(self, months_back: int = 6) -> List[Dict[str, Any]]:
         """
@@ -769,6 +889,32 @@ class LifeManager:
         conn.close()
         return units
 
+    def get_unit_by_id(self, unit_id: int) -> Optional[Dict[str, Any]]:
+        """Get a specific unit by ID."""
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM units WHERE id = ?", (unit_id,))
+        unit = cursor.fetchone()
+        conn.close()
+        return dict(unit) if unit else None
+
+    def update_unit(self, unit_id: int, name: str, address: str = "", notes: str = "") -> bool:
+        """
+        Update a unit's details.
+        Returns True if updated, False if not found.
+        """
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE units SET name = ?, address = ?, notes = ? WHERE id = ?",
+            (name, address, notes, unit_id)
+        )
+        updated = cursor.rowcount > 0
+        conn.commit()
+        conn.close()
+        return updated
+
     def delete_unit(self, unit_id: int) -> bool:
         """
         Delete a unit.
@@ -824,6 +970,32 @@ class LifeManager:
         members = [dict(row) for row in cursor.fetchall()]
         conn.close()
         return members
+
+    def get_family_member_by_id(self, member_id: int) -> Optional[Dict[str, Any]]:
+        """Get a specific family member by ID."""
+        conn = sqlite3.connect(self.db_path)
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        cursor.execute("SELECT * FROM family_members WHERE id = ?", (member_id,))
+        member = cursor.fetchone()
+        conn.close()
+        return dict(member) if member else None
+
+    def update_family_member(self, member_id: int, name: str, relationship: str = "", notes: str = "") -> bool:
+        """
+        Update a family member's details.
+        Returns True if updated, False if not found.
+        """
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+        cursor.execute(
+            "UPDATE family_members SET name = ?, relationship = ?, notes = ? WHERE id = ?",
+            (name, relationship, notes, member_id)
+        )
+        updated = cursor.rowcount > 0
+        conn.commit()
+        conn.close()
+        return updated
 
     def delete_family_member(self, member_id: int) -> bool:
         """
@@ -903,6 +1075,66 @@ class LifeManager:
         conn.commit()
         conn.close()
         return deleted
+
+    def unlink_all_units_from_task(self, task_id: int) -> int:
+        """
+        Remove all unit links from a task.
+
+        Returns:
+            Number of links removed
+        """
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            DELETE FROM task_units
+            WHERE task_id = ?
+        """, (task_id,))
+
+        deleted_count = cursor.rowcount
+        conn.commit()
+        conn.close()
+        return deleted_count
+
+    def unlink_all_family_members_from_task(self, task_id: int) -> int:
+        """
+        Remove all family member links from a task.
+
+        Returns:
+            Number of links removed
+        """
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            DELETE FROM task_family_members
+            WHERE task_id = ?
+        """, (task_id,))
+
+        deleted_count = cursor.rowcount
+        conn.commit()
+        conn.close()
+        return deleted_count
+
+    def unlink_all_knowledge_from_task(self, task_id: int) -> int:
+        """
+        Remove all knowledge links from a task.
+
+        Returns:
+            Number of links removed
+        """
+        conn = sqlite3.connect(self.db_path)
+        cursor = conn.cursor()
+
+        cursor.execute("""
+            DELETE FROM task_knowledge_links
+            WHERE task_id = ?
+        """, (task_id,))
+
+        deleted_count = cursor.rowcount
+        conn.commit()
+        conn.close()
+        return deleted_count
 
     def get_linked_knowledge_for_task(self, task_id: int) -> List[Dict[str, Any]]:
         """
